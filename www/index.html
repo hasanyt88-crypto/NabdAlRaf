@@ -69,6 +69,10 @@ body{font-family:system-ui,Tahoma,"Segoe UI",sans-serif;color:var(--text);backgr
 .adm{margin:18px 12px;background:#fff;border-radius:22px;padding:16px;box-shadow:0 8px 18px rgba(11,42,107,.12)}
 .adm h2{margin:0 0 8px;font-size:18px}
 .adm input[type=file],.adm input[type=password]{width:100%;height:48px;border:1.5px solid #b9cbee;border-radius:14px;padding:8px 12px;margin:8px 0;font-size:15px}
+.logoImg{display:block;width:210px;height:auto;margin:0 auto;filter:drop-shadow(0 10px 16px rgba(11,42,107,.3))}
+.logoSm{width:52px;height:52px;border-radius:14px;background:#fff;padding:3px;object-fit:contain}
+.brandRow{gap:6px}
+.wave{height:300px}
 </style>
 </head>
 <body>
@@ -78,8 +82,7 @@ body{font-family:system-ui,Tahoma,"Segoe UI",sans-serif;color:var(--text);backgr
 <div id="loginScr">
   <div class="wave">
     <div class="brandRow" id="brandTap" title="نبض رف">
-      <div class="cart">&#128722;</div>
-      <div class="brandName">نبض رف</div>
+      <img class="logoImg" src="logo.png" alt="نبض رف">
       <div class="brandSub">إدارة البيع المباشر</div>
       <div class="slogan">معاً .. نحو أداء أفضل</div>
     </div>
@@ -97,7 +100,7 @@ body{font-family:system-ui,Tahoma,"Segoe UI",sans-serif;color:var(--text);backgr
 <div id="supScr" class="hide">
   <div class="top">
     <div class="topRow">
-      <div class="topBrand"><div class="cart">&#128722;</div><div><b>نبض رف</b><small>إدارة البيع المباشر</small></div></div>
+      <div class="topBrand"><img class="logoSm" src="logo.png" alt="نبض رف"><div><b>نبض رف</b><small>إدارة البيع المباشر</small></div></div>
       <div class="who"><div class="avatar">&#128101;</div><div><span>مرحبا بك</span><strong id="supName"></strong><span class="role">مشرف مبيعات</span></div></div>
     </div>
   </div>
@@ -123,7 +126,7 @@ body{font-family:system-ui,Tahoma,"Segoe UI",sans-serif;color:var(--text);backgr
 
 <!-- الإدارة (مخفية: 5 نقرات على الشعار) -->
 <div id="admScr" class="hide">
-  <div class="top"><div class="topRow"><div class="topBrand"><div class="cart">&#128722;</div><div><b>الإدارة</b><small>نبض رف</small></div></div></div></div>
+  <div class="top"><div class="topRow"><div class="topBrand"><img class="logoSm" src="logo.png" alt="نبض رف"><div><b>الإدارة</b><small>نبض رف</small></div></div></div></div>
   <div class="adm">
     <h2>رمز الإدارة</h2>
     <input id="aKey" placeholder="رمز الإدارة" type="password">
