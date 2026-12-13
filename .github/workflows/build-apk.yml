@@ -18,6 +18,8 @@ jobs:
       - run: npm install
       - name: Bundle Excel library offline
         run: cp node_modules/xlsx/dist/xlsx.full.min.js www/xlsx.full.min.js
+      - name: Copy logo into www
+        run: cp -f logo.png www/logo.png || echo "logo.png not found in repo root"
       - run: npx cap add android
       - name: Extract logo
         run: |
@@ -32,4 +34,20 @@ jobs:
           if [ ! -s "$SRC" ]; then echo "No icon available, skipping icon generation"; exit 0; fi
           echo "Using $SRC"
           RES=android/app/src/main/res
-          convert "$SRC" -fuzz 6% -trim +repage -
+          convert "$SRC" -fuzz 6% -trim +repage -resize 1024x1024! \( +clone -alpha extract -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 1023,1023 210,210" \) -alpha off -compose CopyOpacity -composite /tmp/round.png
+          for pair in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${pair%%:*}; s=${pair##*:}
+            mkdir -p $RES/mipmap-$d
+            convert /tmp/round.png -resize ${s}x${s} $RES/mipmap-$d/ic_launcher.png
+            convert /tmp/round.png -resize ${s}x${s} $RES/mipmap-$d/ic_launcher_round.png
+          done
+          rm -rf $RES/mipmap-anydpi-v26
+      - run: npx cap sync android
+      - name: Set version
+        run: sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.0.0"/' android/app/build.gradle
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NabdAlRaf-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
