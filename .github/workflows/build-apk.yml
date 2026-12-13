@@ -1,1 +1,35 @@
-
+name: Build APK
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm install
+      - name: Bundle Excel library offline
+        run: cp node_modules/xlsx/dist/xlsx.full.min.js www/xlsx.full.min.js
+      - run: npx cap add android
+      - name: Extract logo
+        run: |
+          python3 -c "import re,base64; s=open('www/index.html',encoding='utf-8').read(); m=re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)',s); open('/tmp/icon.png','wb').write(base64.b64decode(m.group(1))) if m else print('no embedded logo')"
+          if [ ! -s /tmp/icon.png ] && [ -s logo.png ]; then cp logo.png /tmp/icon.png; echo "Using logo.png from repo"; fi
+          ls -la /tmp/icon.png || true
+      - name: Install ImageMagick
+        run: sudo apt-get update -y && sudo apt-get install -y imagemagick
+      - name: Generate launcher icons
+        run: |
+          SRC=/tmp/icon.png
+          if [ ! -s "$SRC" ]; then echo "No icon available, skipping icon generation"; exit 0; fi
+          echo "Using $SRC"
+          RES=android/app/src/main/res
+          convert "$SRC" -fuzz 6% -trim +repage -
