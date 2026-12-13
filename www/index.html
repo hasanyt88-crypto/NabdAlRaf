@@ -29,6 +29,7 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
 .btn.ghost{background:#eef4ff;color:#0b2a6b;box-shadow:none}
 .note{text-align:center;color:#6b7fa6;font-size:13px;margin:8px 0 0}
 .row{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-bottom:1px solid #eef3fb;font-size:15px}.row b{font-size:15px}.row .m{color:#64748b;font-size:12px}.tabsRow{display:flex;gap:8px}.tabsRow .btn{margin:6px 0}
+.rr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.rr input{width:70px;height:40px;border:1.5px solid #8fb6f2;border-radius:12px;text-align:center;font-size:16px}.tag{font-size:12px;border-radius:999px;padding:3px 10px;color:#fff}.tag.s{background:#f59e0b}.tag.a{background:#16a34a}.tag.n{background:#94a3b8}
 .msg{position:fixed;left:12px;right:12px;bottom:16px;background:rgba(6,32,79,.94);color:#fff;text-align:center;border-radius:14px;padding:12px;font-weight:700;z-index:9}
 .msg:empty{display:none}
 .big{font-size:20px;font-weight:900;text-align:center;margin:6px 0}
@@ -80,12 +81,30 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
   </div>
 
   <!-- المشرف (مؤقت في هذه المرحلة) -->
+  <div id="sRep" class="card hide">
+    <div class="head"><b>تقرير اليوم</b><i></i></div>
+    <div class="big" id="repName"></div>
+    <div class="sub" id="repState"></div>
+    <div class="field"><input id="repDate" type="date"></div>
+    <div id="repForm"></div>
+    <button class="btn green" id="repSend" onclick="sendReport('rep')">إرسال التقرير</button>
+    <button class="btn red" onclick="logout()">خروج</button>
+  </div>
   <div id="sSup" class="card hide">
     <div class="head"><b>مرحباً</b><i></i></div>
     <div class="big" id="supName"></div>
     <div class="sub" id="supStat"></div>
     <input id="q" placeholder="بحث" oninput="renderSup()" style="width:100%;height:46px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 14px;margin:10px 0;font-size:16px">
     <div class="tabsRow"><button class="btn ghost" id="tP" onclick="setTab('p')">الأصناف</button><button class="btn ghost" id="tT" onclick="setTab('t')">فريقي</button></div>
+    <div class="head" style="margin-top:14px"><b>التقرير اليومي</b><i></i></div>
+    <div class="field"><input id="supDate" type="date"></div>
+    <div id="supReps"></div>
+    <div id="repEdit" class="hide"></div>
+    <div class="head" style="margin-top:14px"><b>التقارير</b><i></i></div>
+    <select id="rptType" style="width:100%;height:50px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 12px;margin:6px 0;font-size:16px"><option value="daily">التقرير اليومي</option><option value="sales">المحقق البيعي</option><option value="value">المحقق قيمة</option><option value="visits">تقرير الزيارات</option><option value="collect">تقرير التحصيل</option></select>
+    <div class="field"><input id="rptMonth" type="month"></div>
+    <div class="field"><input id="rptUpTo" type="date" placeholder="حتى تاريخ"></div>
+    <button class="btn green" onclick="exportReport()">تصدير وإرسال</button>
     <div id="supList"></div>
     <button class="btn blue" onclick="syncSup()">مزامنة</button>
     <button class="btn red" onclick="logout()">خروج</button>
@@ -103,12 +122,13 @@ function db(){try{return JSON.parse(localStorage.getItem(DB_KEY))||{}}catch(e){r
 function dbSave(d){localStorage.setItem(DB_KEY,JSON.stringify(d))}
 /* بصمة بسيطة لكلمة السر (بدون أي اتصال) */
 function hash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(36)}
-function show(id){['sLogin','sSetup','sAdmin','sSup'].forEach(x=>$(x).classList.toggle('hide',x!==id))}
+function show(id){['sLogin','sSetup','sAdmin','sSup','sRep'].forEach(x=>$(x).classList.toggle('hide',x!==id))}
 function showLogin(){show('sLogin')}
 function init(){
   const d=db();
   if(d.session&&d.session.role==='admin'){ $('admName').textContent=d.session.name; $('urlIn').value=d.url||''; show('sAdmin'); return }
-  if(d.session&&d.session.role==='sup'){ $('supName').textContent=d.session.name; show('sSup'); if(d.snap){SUP=d.snap; $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length; renderSup()} return }
+  if(d.session&&d.session.role==='rep'){ $('repName').textContent=d.session.name; show('sRep'); openRep(); return }
+  if(d.session&&d.session.role==='sup'){ $('supName').textContent=d.session.name; show('sSup'); renderSupReps(); if(d.snap){SUP=d.snap; $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length; renderSup()} return }
   if(!d.admin){ show('sSetup'); return }      // أول تشغيل: إنشاء حساب الإدارة
   show('sLogin');
 }
@@ -132,10 +152,17 @@ function doLogin(){
 async function supLogin(n,p){
   const code=up(n), token=code+'.'+p;
   try{
-    const data=await kvGet(token,'to_'+code);
-    if(!data){say('الاسم أو كلمة المرور غير صحيحة');return}
-    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d);
-    $('supName').textContent=d.session.name; show('sSup'); applySup(data);
+    const data=await kvGet(token,'to_'+code).catch(()=>null);
+    if(!data){ // قد يكون المندوب: التحقق من الرمز بقراءة مفتاح تقريره
+      let ok=true;
+      try{ await kvCall(token,{op:'get',key:'r_'+code+'_'+today()}) }catch(e){ ok=false }
+      if(!ok){say('الاسم أو كلمة المرور غير صحيحة');return}
+      const d0=db(); const rk=((d0.snap||{}).reps||[]).find(x=>x.code===code);
+      const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d);
+      $('repName').textContent=d.session.name; show('sRep'); openRep(); return;
+    }
+    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d); $('supDate').value=today();
+    $('supName').textContent=d.session.name; show('sSup'); applySup(data); $('supDate').value=today(); renderSupReps(); $('rptMonth').value=today().slice(0,7); $('rptUpTo').value=today();
   }catch(e){say(e.message)}
 }
 function saveUrl(){
@@ -175,8 +202,21 @@ async function readFile(){
   const f=$('xl').files[0]; if(!f){say('اختر ملف الرفع');return}
   if(typeof XLSX==='undefined'){say('مكتبة Excel غير موجودة في التطبيق');return}
   const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
-  const items=uniq(xlRows(wb,'المنتج').map(r=>({code:up(pick(r,['الكود الصنف','كود المنتج'])),name:String(pick(r,['اسم الصنف','اسم المنتج'])).trim(),cat:String(pick(r,['الفئة'])).trim(),dept:String(pick(r,['القسم'])).trim(),weight:Number(pick(r,['الوزن']))||0,pn:Number(pick(r,['السعر شمال','سعر الشمال']))||0,ps:Number(pick(r,['السعر جنوب']))||0})).filter(x=>x.code),x=>x.code);
-  const reps=uniq(xlRows(wb,'بيانات الموظفين').map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim()})).filter(x=>x.code&&x.sup),x=>x.code);
+  const find=(...keys)=>wb.SheetNames.find(n=>keys.some(k=>nrm(n).includes(nrm(k))));
+  const sEmp=find('بيانات الموظفين','موظف'), sProd=find('المنتج','منتج','أصناف','اصناف'), sTgt=find('الاهداف','أهداف','اهداف');
+  if(!sEmp&&!sProd){say('الملف لا يحتوي ورقة الموظفين أو المنتج');return}
+  const sheetRows=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):[];
+  const items=uniq(sheetRows(sProd).map(r=>({code:up(pick(r,['الكود الصنف','كود المنتج'])),name:String(pick(r,['اسم الصنف','اسم المنتج'])).trim(),cat:String(pick(r,['الفئة'])).trim(),dept:String(pick(r,['القسم'])).trim(),weight:Number(pick(r,['الوزن']))||0,pn:Number(pick(r,['سعر الشمال','السعر شمال']))||0,ps:Number(pick(r,['السعر جنوب']))||0})).filter(x=>x.code),x=>x.code);
+  const reps=uniq(sheetRows(sEmp).map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),region:String(pick(r,['شمال/ جنوب','شمال/جنوب','شمال او جنوب'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim(),bc:up(pick(r,['كود الفرع'])),sc:up(pick(r,['كود التخصص'])),ac:up(pick(r,['كود المنطقة'])),tc:up(pick(r,['كود نوع']))})).filter(x=>x.code&&x.sup),x=>x.code);
+  // الأهداف: كل صف يُطبَّق على المندوبين الذين تطابق أكوادهم (الفرع/التخصص/المنطقة/النوع)
+  const tRows=sheetRows(sTgt);
+  const targets=[];
+  tRows.forEach(t=>{
+    const q=Number(pick(t,['هدف كمية']))||0; const icode=up(pick(t,['الكود الصنف'])); if(!icode||!q) return;
+    const month=String(pick(t,['السنه'])).trim()+'-'+String(pick(t,['الشهر'])).trim().padStart(2,'0');
+    const bc=up(pick(t,['كود الفرع'])), sc=up(pick(t,['كود التخصص'])), ac=up(pick(t,['كود المنطقة'])), tc=up(pick(t,['كود نوع']));
+    reps.filter(r=>(!bc||r.bc===bc)&&(!sc||r.sc===sc)&&(!ac||r.ac===ac)&&(!tc||r.tc===tc)).forEach(r=>targets.push({rep:r.code,icode,month,qty:q}));
+  });
   const d=db(); const keep=d.supKeys||{};
   const sups=[...new Set(reps.map(r=>nrm(r.sup)))].map(k=>{
     const label=reps.find(r=>nrm(r.sup)===k).sup;
@@ -186,8 +226,11 @@ async function readFile(){
     return {key:k,label,code,secret,reps:reps.filter(r=>nrm(r.sup)===k)};
   });
   d.supKeys=keep; dbSave(d);
-  BUILT={items,reps,sups}; renderBuilt();
-  say('تمت القراءة: '+items.length+' صنف، '+reps.length+' مندوب، '+sups.length+' مشرف');
+  BUILT={items,reps,sups,targets};
+  renderBuilt();
+  const used=[sEmp,sProd,sTgt].filter(Boolean);
+  const ignored=wb.SheetNames.filter(n=>!used.includes(n));
+  say('تمت القراءة: '+items.length+' صنف، '+reps.length+' مندوب، '+sups.length+' مشرف، '+targets.length+' هدف'+(ignored.length?' (أوراق متجاهلة: '+ignored.join('، ')+')':''));
 }
 function renderBuilt(){
   if(!BUILT) return;
@@ -204,11 +247,14 @@ async function publishAll(){
   try{
     say('جاري النشر...');
     const map={}; BUILT.sups.forEach(s=>{map[s.code]=s.code+'.'+s.secret});
+    const dd=db(); ensureRepKeys(dd,BUILT.reps); dbSave(dd);
+    BUILT.reps.forEach(r=>{const k=dd.repKeys[r.code]; map[k.code]=k.code+'.'+k.secret});
     await kvPut(key,'auth',map);
     for(const s of BUILT.sups){
-      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec}))});
+      const rc=new Set(s.reps.map(r=>r.code));
+      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep))});
     }
-    d.adminKey=key; dbSave(d);
+    const dk=db(); dk.adminKey=key; dbSave(dk);
     say('تم النشر لـ '+BUILT.sups.length+' مشرف');
   }catch(e){say('فشل النشر: '+e.message)}
 }
@@ -233,6 +279,151 @@ function renderSup(){
 async function syncSup(){
   const d=db(); if(!d.session||!d.session.token){say('سجّل دخولك أولاً');return}
   try{const data=await kvGet(d.session.token,'to_'+d.session.code); if(!data){say('لا توجد بيانات منشورة لك');return} applySup(data); say('تمت المزامنة')}catch(e){say(e.message)}
+}
+
+/* ===== المرحلة 3: التقرير اليومي (مندوب / مشرف) ===== */
+const today=()=>new Date().toISOString().slice(0,10);
+function curSess(){return db().session||{}}
+function ensureRepKeys(d,reps){d.repKeys=d.repKeys||{};reps.forEach(r=>{const k=up(r.code); if(!d.repKeys[k]){d.repKeys[k]={code:k,secret:Math.random().toString(36).slice(2,10)}}})}
+function rkey(repCode,date){return 'r_'+up(repCode)+'_'+date}
+function akey(repCode,date){return 'a_'+date+'_'+up(repCode)}
+function itemsFromSnap(){const d=db();return (d.snap&&d.snap.items)||[]}
+function formHtml(prefix,rep,report,editable){
+  const rows=itemsFromSnap().map(it=>{const v=(report&&report.items||[]).find(x=>x.icode===it.code)||{};
+    return `<div class="rr"><span>${esc(it.name)}</span><span><input data-p="${prefix}" data-i="${esc(it.code)}" data-f="c" type="number" min="0" value="${v.c||''}" ${editable?'':'disabled'} placeholder="كرتون"> <input data-p="${prefix}" data-i="${esc(it.code)}" data-f="r" type="number" min="0" value="${v.r||''}" ${editable?'':'disabled'} placeholder="مرتجع"></span></div>`}).join('');
+  const g=(f)=>report&&report[f]!=null?report[f]:'';
+  return rows+`<div class="rr"><span>عدد الزيارات</span><input id="${prefix}_v" type="number" min="0" value="${g('visits')}" ${editable?'':'disabled'}></div><div class="rr"><span>قيمة التحصيل</span><input id="${prefix}_col" type="number" min="0" value="${g('collection')}" ${editable?'':'disabled'}></div>`;
+}
+function readForm(prefix){
+  const items={};
+  document.querySelectorAll('input[data-p="'+prefix+'"]').forEach(el=>{const i=el.dataset.i;items[i]=items[i]||{icode:i,c:0,r:0};const v=+el.value||0;items[i][el.dataset.f]=v});
+  const list=Object.values(items).filter(x=>x.c||x.r);
+  return {items:list,visits:+($(prefix+'_v')||{value:0}).value||0,collection:+($(prefix+'_col')||{value:0}).value||0};
+}
+async function getReport(repCode,date){try{return await kvGet(null,rkey(repCode,date))}catch(e){return null}}
+/* مندوب: يرسل تقريره (مرة واحدة) */
+async function sendReport(){
+  const se=curSess(); const date=$('repDate').value||today();
+  const cur=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
+  if(cur&&cur.status){say('تم إرسال التقرير ولا يمكن تعديله');return}
+  const data=readForm('rp'); data.rep=se.code; data.date=date; data.status='sent'; data.by=se.name; data.updatedAt=new Date().toISOString();
+  try{await kvPutAs(se.token,rkey(se.code,date),data);say('تم إرسال التقرير إلى المشرف');openRep()}catch(e){say(e.message)}
+}
+async function kvGetAs(token,key){return kvGet(token,key)}
+async function kvPutAs(token,key,obj){return kvPut(token,key,obj)}
+async function openRep(){
+  const se=curSess(); const date=$('repDate').value||today(); $('repDate').value=date;
+  const rep=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
+  const sent=!!(rep&&rep.status);
+  $('repState').textContent=sent?('حالة التقرير: '+(rep.status==='approved'?'معتمد':'بانتظار المشرف')):'لم يُرسل التقرير بعد';
+  $('repForm').innerHTML=formHtml('rp',se.code,rep,!sent);
+  $('repSend').classList.toggle('hide',sent);
+}
+/* مشرف: تقارير مندوبيه لليوم، وتعديل واعتماد */
+function renderSupReps(){
+  const d=db(); const date=$('supDate').value||today(); $('supDate').value=date;
+  const reps=(d.snap&&d.snap.reps)||[];
+  $('supReps').innerHTML=reps.map(r=>`<div class="rr"><span>${esc(r.name)}</span><span><button class="btn ghost" style="width:auto;height:40px;padding:0 12px" onclick="openRepEdit('${esc(r.code)}')">فتح</button></span></div>`).join('')||'<div class="note">لا يوجد مناديب</div>';
+}
+async function openRepEdit(repCode){
+  const d=db(); const date=$('supDate').value||today();
+  const rep=await kvGet(d.session.token,rkey(repCode,date)).catch(()=>null);
+  const name=((d.snap&&d.snap.reps)||[]).find(r=>r.code===repCode)||{};
+  const st=rep&&rep.status==='approved'?'معتمد':(rep&&rep.status?'بانتظار اعتمادك':'لم يُرسل بعد');
+  $('repEdit').classList.remove('hide');
+  $('repEdit').innerHTML=`<div class="big">${esc(name.name||repCode)}</div><div class="sub">${st}${rep&&rep.editedBy?' · آخر تعديل: '+esc(rep.editedBy):''}</div>`+formHtml('se',repCode,rep,true)+`<button class="btn orange" onclick="supSave('${esc(repCode)}','${date}',false)">حفظ التعديل</button><button class="btn green" onclick="supSave('${esc(repCode)}','${date}',true)">اعتماد ورفع للإدارة</button>`;
+}
+/* المشرف يحفظ/يعتمد: يكتب المفتاح اليومي، وعند الاعتماد يكتب نسخة الإدارة a_ */
+async function supSave(repCode,date,approve){
+  const d=db(); const s=d.session; const data=readForm('se');
+  data.rep=up(repCode); data.date=date; data.updatedAt=new Date().toISOString(); data.editedBy=s.name;
+  data.status=approve?'approved':'sent';
+  try{
+    await kvPut(s.token,rkey(repCode,date),data);
+    if(approve) await kvPut(s.token,akey(repCode,date),data);
+    say(approve?'تم الاعتماد والرفع إلى الإدارة':'تم حفظ التعديل');
+    openRepEdit(repCode);
+  }catch(e){say(e.message)}
+}
+/* المشرف يدخل تقرير مندوبيه بنفسه (يُعدّ معتمداً منه) */
+
+/* ===== المرحلة 4: التقارير الخمسة (تُطابق نماذج الإدارة) ===== */
+const RPT={
+ daily:{sheet:'التقرير اليومي',file:'التقرير_اليومي',head:['الفرع','اسم المندوب','اسم المشرف','نوع','هدف كمية (شهري)','الكمية المباعة اليومية','الكمية المرتجع اليومية','المحقق كمية (شهري)','نسبة المحقق%','هدف قيمة (شهري)','المحقق قيمة (شهري)','نسبة المحقق%','هدف طن (شهري)','المحقق طن (شهري)','نسبة المحقق%','مخزون اول المدة(نهاية الشهر السابق)','كمية السحبيات','مخزون اخر المدة(نهاية الشهر)','صافي المبيعات','مقارنه بين صافي المبيعات والمحقق كمية','المديونية المدورة ','قيمة المبيعات الشهرية','هدف التحصيل=المديونية +قيمة المبيعات الشهرية','المبلغ المحصل  خلال الشهر','نسبة المحقق من التحصيل','هدف الزيارات ','محقق الزيارات ','نسبة التحقيق%','الهدف التراكمي','المحقق التراكمي','نسبة التحقيق%']},
+ sales:{sheet:'المحقق البيعي',file:'المحقق_البيعي',head:['القطاع','الفرع','القسم','كود المشرف','اسم المشرف','كود المندوب','اسم المندوب','الفئة','الكود الصنف','اسم الصنف','هدف كمية (شهري)','الكمية المباعة اليومية','الكمية المرتجع اليومية','المحقق كمية (شهري)','نسبة المحقق%','هدف قيمة (شهري)','المحقق قيمة (شهري)','نسبة المحقق%2','هدف طن (شهري)','المحقق طن (شهري)','نسبة المحقق%3','مخزون اول المدة(نهاية الشهر السابق)','كمية السحبيات','مخزون اخر المدة(نهاية الشهر)','صافي المبيعات','مقارنه بين صافي المبيعات والمحقق كمية']},
+ value:{sheet:'المحقق قيمة',file:'المحقق_قيمة',head:['القطاع','الفرع','القسم','الشهر','كود المشرف','اسم المشرف','كود المندوب','اسم المندوب','الفئة','الكود الصنف','اسم الصنف','هدف قيمة','المحقق قيمة','نسبة التحقيق','محقق العام السابق','نسبة النمو','هدف قيمة تراكمي','المحقق قيمة تراكمي','نسبة المحقق','محقق العام السابق تراكمي','نسبة النمو2']},
+ visits:{sheet:'تقرير الزيارات',file:'تقرير_الزيارات',head:['القطاع','الفرع','القسم','كود المشرف','اسم المشرف','كود المندوب','اسم المندوب','الشهر','هدف الزيارات ','محقق الزيارات ','نسبة التحقيق%']},
+ collect:{sheet:'تقرير محقق التحصيل',file:'تقرير_التحصيل',head:['القطاع','الفرع','القسم','كود المشرف','اسم المشرف','كود المندوب','اسم المندوب','الشهر','المديونية المدورة ','قيمة المبيعات الشهرية','هدف التحصيل=المديونية +قيمة المبيعات الشهرية','المبلغ المحصل  خلال الشهر','نسبة المحقق من التحصيل']}
+};
+/* تجميع تقارير الشهر حتى التاريخ المختار من مفاتيح r_ لكل مندوب */
+async function collectMonth(month,upTo){
+  const d=db(); const sn=d.snap||{}; const sess=d.session||{};
+  const reps=uniq(sn.reps,x=>up(x.code)); const items=uniq(sn.items,x=>up(x.code));
+  const days=[]; const last=Math.min(new Date(upTo+'T00:00:00').getDate(), new Date(month+'-01T00:00:00').getDate()*0+31);
+  const dim=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
+  for(let i=1;i<=dim;i++){const ds=month+'-'+String(i).padStart(2,'0'); if(ds<=upTo) days.push(ds)}
+  const out=[];
+  for(const r of reps){
+    const rec={rep:r,days:[]};
+    for(const ds of days){
+      let e=null; try{e=await kvGet(sess.token,rkey(r.code,ds))}catch(x){}
+      if(e&&e.status) rec.days.push({date:ds,e});
+    }
+    out.push(rec);
+  }
+  return {reps,items,out,sup:sn.sup||{}};
+}
+function priceOf(it,rep){return (rep.region&&/جنوب/.test(rep.region))?(+it.ps||0):(+it.pn||0)}
+function tgtQty(data,rep,icode,month){return (data.targets||[]).filter(t=>t.rep===rep.code&&t.icode===icode&&t.month===month).reduce((a,t)=>a+(+t.qty||0),0)}
+function buildReport(type,month,upTo,data){
+  const {reps,items,out,sup}=data; const H=RPT[type].head; const rows=[H];
+  const supCode=sup.code||'', supName=sup.name||'';
+  if(type==='sales'||type==='value'){
+    out.forEach(rec=>{
+      items.forEach(it=>{
+        let c=0,r=0,dc=0,dr=0;
+        rec.days.forEach(x=>{(x.e.items||[]).forEach(y=>{if(y.icode===it.code){c+=+y.c||0;r+=+y.r||0;if(x.date===upTo){dc+=+y.c||0;dr+=+y.r||0}}})});
+        if(!c&&!r) return;
+        const net=c-r, val=net*priceOf(it,rec.rep), ton=net*(+it.weight||0);
+        const tq=tgtQty(data,rec.rep,it.code,month), pr=priceOf(it,rec.rep), tv=tq*pr, tt=tq*(+it.weight||0);
+        const pc=(a,b)=>b?Math.round(a/b*1000)/10:'';
+        if(type==='sales') rows.push([ '', rec.rep.branch, it.dept, supCode, supName, rec.rep.code, rec.rep.name, it.cat, it.code, it.name, tq||'', dc, dr, net, pc(net,tq), tv||'', val, pc(val,tv), tt||'', ton, pc(ton,tt), '', '', '', net, '' ]);
+        else rows.push([ '', rec.rep.branch, it.dept, month, supCode, supName, rec.rep.code, rec.rep.name, it.cat, it.code, it.name, tv||'', val, pc(val,tv), '', '', val, pc(val,tv), '', '', '']);
+      });
+    });
+  }else if(type==='visits'){
+    out.forEach(rec=>{const v=rec.days.reduce((a,x)=>a+(+x.e.visits||0),0); rows.push(['',rec.rep.branch,'',supCode,supName,rec.rep.code,rec.rep.name,month,'',v,''])});
+  }else if(type==='collect'){
+    out.forEach(rec=>{let sale=0,col=0;rec.days.forEach(x=>{col+=+x.e.collection||0;(x.e.items||[]).forEach(y=>{const it=items.find(i=>i.code===y.icode)||{};sale+=((+y.c||0)-(+y.r||0))*priceOf(it,rec.rep)})}); rows.push(['',rec.rep.branch,'',supCode,supName,rec.rep.code,rec.rep.name,month,'',sale,'',col,''])});
+  }else if(type==='daily'){
+    out.forEach(rec=>{
+      let dc=0,dr=0,mc=0,mr=0,mv=0,mt=0,vis=0,col=0;
+      rec.days.forEach(x=>{const isDay=x.date===upTo; vis+=+x.e.visits||0; col+=+x.e.collection||0;
+        (x.e.items||[]).forEach(y=>{const it=items.find(i=>i.code===y.icode)||{}; const c=+y.c||0,r=+y.r||0; mc+=c; mr+=r; mv+=(c-r)*priceOf(it,rec.rep); mt+=(c-r)*(+it.weight||0); if(isDay){dc+=c;dr+=r}})});
+      const net=mc-mr;
+      let tq=0,tv=0,tt=0;
+      items.forEach(it=>{const q=tgtQty(data,rec.rep,it.code,month); tq+=q; tv+=q*priceOf(it,rec.rep); tt+=q*(+it.weight||0)});
+      const pc=(a,b)=>b?Math.round(a/b*1000)/10:'';
+      rows.push([rec.rep.branch,rec.rep.name,supName,rec.rep.spec,tq||'',dc,dr,net,pc(net,tq),tv||'',mv,pc(mv,tv),tt||'',mt,pc(mt,tt),'','',net,'',col?'':'',col,'',col,'',vis,'','','',mv,'']);
+    });
+  }
+  return rows;
+}
+async function exportReport(){
+  const type=$('rptType').value, month=$('rptMonth').value, upTo=$('rptUpTo').value;
+  if(!month||!upTo){say('اختر الشهر وتاريخ الحتى');return}
+  if(upTo.slice(0,7)!==month){say('تاريخ الحتى يجب أن يكون في الشهر المختار');return}
+  if(typeof XLSX==='undefined'){say('مكتبة Excel غير موجودة في التطبيق');return}
+  say('جاري تجميع التقرير...');
+  const data=await collectMonth(month,upTo);
+  const rows=buildReport(type,month,upTo,data);
+  const wb=XLSX.utils.book_new(); const ws=XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb,ws,RPT[type].sheet);
+  const name=RPT[type].file+'_'+month+'.xlsx';
+  const bin=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const file=new File([bin],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});say('تمت المشاركة: '+name);return} }catch(e){}
+  XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
 init();
 </script>
