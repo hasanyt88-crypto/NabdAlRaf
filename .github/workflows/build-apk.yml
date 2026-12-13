@@ -24,6 +24,7 @@ jobs:
       - name: Generate launcher icons
         run: |
           SRC=assets/icon-only.png
+          if [ ! -f "$SRC" ]; then echo "Icon not found, skipping icon generation"; exit 0; fi
           echo "Using $SRC"
           RES=android/app/src/main/res
           convert "$SRC" -fuzz 6% -trim +repage -resize 1024x1024! \( +clone -alpha extract -fill black -colorize 100 -fill white -draw "roundrectangle 0,0 1023,1023 210,210" \) -alpha off -compose CopyOpacity -composite /tmp/round.png
