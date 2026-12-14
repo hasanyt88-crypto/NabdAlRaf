@@ -1141,6 +1141,7 @@ async function previewReport(){
   const sp=document.getElementById('splash'); if(!sp) return;
   const src=(document.querySelector('#brand img')||{}).src; if(src) document.getElementById('spLogo').src=src;
   setTimeout(()=>{ sp.classList.add('gone'); setTimeout(()=>{ sp.style.display='none' },700) },2600);
+  setTimeout(()=>{ sp.style.display='none' },4000);
 })();
 
 /* ===== المرحلة 23: الإعلانات ونافذة التقرير والتذكير ===== */
@@ -1345,7 +1346,15 @@ async function renderDash(){
   $('dNote').textContent='المؤشرات محسوبة من التقارير المعتمدة والمرسلة حتى '+upTo+'.';
   renderCharts(data,mon,upTo);
 }
-init();
+function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
+_safe(paintNav,'paintNav');
+_safe(updateWin,'updateWin');
+_safe(scheduleNative,'scheduleNative');
+try{ setInterval(()=>_safe(checkReminder,'checkReminder'),60000) }catch(e){}
+try{ init() }catch(e){
+  console.error('init',e);
+  try{ show('sLogin') }catch(x){ const l=document.getElementById('sLogin'); if(l) l.classList.remove('hide'); }
+}
 </script>
 </body>
 </html>
