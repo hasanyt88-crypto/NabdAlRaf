@@ -42,7 +42,28 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
 .bnav button.on{background:linear-gradient(90deg,#f97316,#fb923c);color:#fff}
 #app .card{margin:12px auto}
 </style><style>.kcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.kc{background:#fff;border-radius:18px;padding:12px;border:1px solid #e5edf9;box-shadow:0 6px 14px rgba(11,42,107,.08)}.kc .v{font-size:22px;font-weight:900;color:#f97316}.kc .t{font-size:12px;color:#64748b;margin-top:4px}.kc .s{font-size:11px;color:#94a3b8}</style><style>.dRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.dRow input{width:70px;height:40px;border:1.5px solid #8fb6f2;border-radius:12px;text-align:center;font-size:16px}</style><style>.aSec{margin:14px 0 6px;font-weight:900;color:#0b2a6b}.aRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.aBox{border:1.5px solid #8fb6f2;border-radius:16px;padding:10px;margin:8px 0;background:#f8fbff}.aBox input,.aBox select{width:100%;height:44px;border:1.5px solid #8fb6f2;border-radius:14px;padding:0 12px;margin:4px 0;font-size:15px;background:#fff}.aDel{width:auto;height:34px;padding:0 10px;font-size:13px}</style>
-<style id="nr-theme">.bSpin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;display:inline-block;animation:spin .8s linear infinite;margin-left:8px;vertical-align:middle}
+<style id="nr-theme">.kIco{width:32px!important;height:32px!important;flex:0 0 32px!important;border-radius:11px!important}
+.kIco svg{width:17px;height:17px}
+.kc .v{font-size:16px!important;max-width:100%}
+.kc .t{font-size:12px!important;-webkit-line-clamp:2}
+.kc .s{font-size:10px!important}
+.kc{gap:6px!important;padding:8px 9px!important}
+.kc{height:88px!important;padding:8px 10px!important;overflow:hidden!important}
+.kc .t{-webkit-line-clamp:2}
+.kc{min-height:0!important;padding:10px 12px!important;gap:8px!important;align-items:center!important;border-radius:20px!important}
+.kIco{width:40px!important;height:40px!important;flex:0 0 40px!important;border-radius:13px!important}
+.kc .v{font-size:18px!important;font-weight:900!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+.kc .t{font-size:12.5px!important;font-weight:700!important;line-height:1.3!important;margin-top:2px!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kc .s{font-size:10.5px!important;margin-top:2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc::after{height:7px!important}
+.kc{min-height:94px!important;padding:12px 12px 14px!important;gap:10px!important;align-items:center!important}
+.kIco{width:44px!important;height:44px!important;flex:0 0 44px!important;border-radius:14px!important}
+.kTxt{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.kc .v{font-size:19px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;line-height:1.2!important}
+.kc .t{font-size:13px!important;line-height:1.35!important;margin-top:3px!important}
+.kc .s{font-size:11px!important;margin-top:2px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kcards{grid-auto-rows:auto}
+.bSpin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;display:inline-block;animation:spin .8s linear infinite;margin-left:8px;vertical-align:middle}
 #busyBar{position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-120%);z-index:60;background:linear-gradient(135deg,#0b2a6b,#1d6fe0);color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;font-size:14px;box-shadow:0 12px 26px rgba(0,0,0,.35);transition:transform .3s ease;white-space:nowrap}
 #busyBar.on{transform:translateX(-50%) translateY(0)}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -191,7 +212,7 @@ select,input[type=date],input[type=month],input[type=number],input[type=text],in
 #app>.card:first-child{text-align:center}
 #app>.card:first-child .head{justify-content:center}
 .msg{background:linear-gradient(135deg,#0b2a6b,#1d6fe0)!important;border-radius:18px!important;font-size:14px!important;box-shadow:0 12px 26px rgba(0,0,0,.4)}
-@media (max-width:360px){.kIco{width:44px!important;height:44px!important;flex-basis:44px!important;border-radius:14px!important}.kc .v{font-size:21px!important}.kc .t{font-size:13px!important}.rr input,.dRow input{width:64px!important}}
+@media (max-width:360px){.kIco{width:32px!important;height:32px!important;flex-basis:32px!important;border-radius:11px!important}.kc .v{font-size:16px!important}.kc .t{font-size:12px!important}.rr input,.dRow input{width:64px!important}}
 </style>
 
 <style id="nr-bg">
@@ -1363,7 +1384,8 @@ async function renderDash(){
   const retail=aggOut(out.filter(rec=>(rec.rep.spec||'').includes('تجزئة')),items);
   const superM=aggOut(out.filter(rec=>(rec.rep.spec||'').includes('سوبر')),items);
   // هدف الشهر
-  let tq=0,tt=0,tv=0;
+  let tq=0,tt=0,tv=0; let tqR=0,tqS=0;
+  (data.targets||[]).filter(t=>t.month===mon).forEach(t=>{ const rp=reps.find(r=>up(r.code)===up(t.rep))||{}; const sp=rp.spec||''; if(sp.includes('تجزئة')) tqR+=+t.qty||0; if(sp.includes('سوبر')) tqS+=+t.qty||0; });
   (data.targets||[]).filter(t=>t.month===mon).forEach(t=>{ const it=items.find(i=>up(i.code)===up(t.icode))||{}; const rep=reps.find(r=>up(r.code)===up(t.rep))||{}; const q=+t.qty||0; tq+=q; tt+=q*(+it.weight||0); tv+=q*priceOf(it,rep) });
   // السنة والنمو يُحسبان في الخلفية لتبقى الشاشة سريعة
   let annC=null, annT=null, growth='...';
@@ -1374,8 +1396,8 @@ async function renderDash(){
     ['المحقق السنوي التراكمي', annC==null?'...':f(annC)+' كرتون', annT==null?'جاري الحساب':annT.toFixed(2)+' طن'],
     ['المحقق الشهري التراكمي', f(cur.net)+' كرتون', cur.t.toFixed(2)+' طن · '+f(cur.v)+' قيمة'],
     ['المحقق اليومي', f(day.net)+' كرتون', 'يوم '+upTo],
-    ['محققات التجزئة (شهر)', f(retail.net)+' كرتون', retail.t.toFixed(2)+' طن'],
-    ['محققات السوبرات (شهر)', f(superM.net)+' كرتون', superM.t.toFixed(2)+' طن'],
+    ['محققات التجزئة (شهر)', pct(retail.net,tqR), f(retail.net)+' من '+f(tqR)+' كرتون'],
+    ['محققات السوبرات (شهر)', pct(superM.net,tqS), f(superM.net)+' من '+f(tqS)+' كرتون'],
     ['المرتجعات / المبيعات', pct(cur.r,cur.c), 'شهري'],
     ['نسبة التحصيل من المديونية', '-', 'تحتاج بيانات المديونية'],
     ['أفضل مندوب', bestOf(Object.fromEntries(cur.perRep.map(x=>[x.name,x.v]))), 'بالقيمة'],
