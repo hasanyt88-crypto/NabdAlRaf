@@ -42,7 +42,28 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
 .bnav button.on{background:linear-gradient(90deg,#f97316,#fb923c);color:#fff}
 #app .card{margin:12px auto}
 </style><style>.kcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.kc{background:#fff;border-radius:18px;padding:12px;border:1px solid #e5edf9;box-shadow:0 6px 14px rgba(11,42,107,.08)}.kc .v{font-size:22px;font-weight:900;color:#f97316}.kc .t{font-size:12px;color:#64748b;margin-top:4px}.kc .s{font-size:11px;color:#94a3b8}</style><style>.dRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.dRow input{width:70px;height:40px;border:1.5px solid #8fb6f2;border-radius:12px;text-align:center;font-size:16px}</style><style>.aSec{margin:14px 0 6px;font-weight:900;color:#0b2a6b}.aRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.aBox{border:1.5px solid #8fb6f2;border-radius:16px;padding:10px;margin:8px 0;background:#f8fbff}.aBox input,.aBox select{width:100%;height:44px;border:1.5px solid #8fb6f2;border-radius:14px;padding:0 12px;margin:4px 0;font-size:15px;background:#fff}.aDel{width:auto;height:34px;padding:0 10px;font-size:13px}</style>
-<style id="nr-theme">.winBox{background:linear-gradient(135deg,#eef5ff,#fff7ed);border:1px solid #dbe7fb;border-radius:18px;padding:14px;text-align:center}
+<style id="nr-theme">.filtRow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 2px}
+.pill{background:#fff;border:1.5px solid #9ec3f5;border-radius:999px;height:52px;display:flex;align-items:center;padding:0 12px;box-shadow:0 6px 16px rgba(11,42,107,.15)}
+.pill select{width:100%;height:100%;border:0;background:transparent;font-size:17px;font-weight:800;color:#0b2a6b;appearance:auto;outline:none}
+body,input,select,button,textarea{font-family:"Noto Kufi Arabic","Droid Arabic Kufi","Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif!important}
+.kc{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center;gap:12px;border-radius:28px!important;padding:16px 14px 18px!important;min-height:122px;position:relative;overflow:hidden;background:#fff!important;border:1px solid #e6eefb!important;box-shadow:0 10px 24px rgba(11,42,107,.12)!important}
+.kc::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(90deg,#f59e0b,#fb923c)}
+.kIco{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;flex:0 0 54px;background:linear-gradient(160deg,#ffffff,#eaf3ff);border:1.5px solid #cfe3ff;color:#1d4ed8;box-shadow:0 6px 14px rgba(29,78,216,.12)}
+.kTxt{flex:1;min-width:0;text-align:right}
+.kc .v{font-size:25px!important;font-weight:900!important;color:#ea580c!important;line-height:1.1;display:block;-webkit-line-clamp:unset;overflow:visible}
+.kc .t{font-size:14px!important;font-weight:700!important;color:#0b2a6b!important;margin-top:6px!important;line-height:1.55}
+.kc .s{font-size:12.5px!important;color:#7c8aa0!important;margin-top:4px}
+.kcards{gap:14px!important}
+.bnav{background:#eef3f9!important;border-radius:999px!important;padding:6px 10px!important;gap:4px;box-shadow:0 14px 30px rgba(2,12,40,.4)!important}
+.bnav button{background:transparent!important;color:#1e3a8a!important;border-radius:16px!important;font-size:13px!important;font-weight:700!important;padding:8px 8px!important;min-width:58px;display:flex!important;flex-direction:column;align-items:center;gap:3px}
+.bnav button.on{background:#d7e7ff!important;color:#0b2a6b!important;box-shadow:inset 0 -3px 0 #f97316!important}
+.bnav button.on .nIco svg{color:#f97316}
+.bBrand{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:0 8px;margin-left:4px;border-left:1.5px solid #c9d7ea;font-size:16px;color:#0b2a6b;font-weight:700;white-space:nowrap}
+.bBrand img{width:30px;height:30px;border-radius:9px}
+.bBrand b{color:#f97316}
+.head b{font-size:20px!important}
+.card{font-size:16px}
+.winBox{background:linear-gradient(135deg,#eef5ff,#fff7ed);border:1px solid #dbe7fb;border-radius:18px;padding:14px;text-align:center}
 .winTime{font-size:17px;font-weight:900;color:#0b2a6b}
 #winState{font-weight:700;margin-top:6px}
 .annItem{border:1px solid #e1ebff;border-radius:18px;padding:12px 14px;margin:8px 0;background:#fbfdff;animation:nrRise .4s ease both}
@@ -81,7 +102,7 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
 .sNum.mut{color:#94a3b8;font-weight:600}
 .sPct{font-weight:900;color:#ea580c;text-align:left}
 
-.kcTop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kcTop{display:none}
 .kIco{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#dbeafe,#fff7ed);color:#1d4ed8;box-shadow:inset 0 0 0 1px #e0ebff;flex:0 0 auto}
 .kc .v{text-align:left;flex:1}
 .nIco{display:grid;place-items:center;height:26px;margin-bottom:2px}
@@ -221,10 +242,13 @@ body::after{display:none!important}
         <div class="winBox"><div class="winTime">من 6:00 مساءً إلى 6:00 صباحاً</div><div id="winState" class="note"></div></div>
       </div>
       <div class="card" id="annCard"><div class="head"><b>الإعلانات</b><i></i></div><div id="annList"><div class="emptyBox">لا توجد إعلانات</div></div></div>
+      <div class="filtRow">
+        <div class="pill"><select id="dMonthSel" onchange="syncMonth()"></select></div>
+        <div class="pill"><select id="dDeptSel" onchange="renderDash()"></select></div>
+      </div>
       <div class="card"><div class="head"><b>المؤشرات</b><i></i></div>
-        <div class="field"><input id="dMonth" type="month"></div>
-        <div class="field"><input id="dUpTo" type="date"></div>
-        <button class="btn blue" onclick="renderDash()">عرض</button>
+        <div class="field"><input id="dMonth" type="month" onchange="renderDash()"></div>
+        <div class="field"><input id="dUpTo" type="date" onchange="renderDash()"></div>
         <div id="dCards" class="kcards"></div>
         <div id="dCharts"></div>
         <div class="note" id="dNote"></div>
@@ -335,7 +359,7 @@ body::after{display:none!important}
       </div>
     </section>
 
-    <nav id="bottomNav" class="bnav">
+    <nav id="bottomNav" class="bnav"><div class="bBrand"><img id="bLogo" alt=""><span>نبض <b>رف</b></span></div>
       <button data-pg="pgHome" onclick="goPg('pgHome')"><span class="nIco">__NAV__dash__</span><span>الداشبورد</span></button>
       <button data-pg="pgDaily" onclick="goPg('pgDaily')"><span class="nIco">__NAV__daily__</span><span>اليومي</span></button>
       <button data-pg="pgStock" onclick="goPg('pgStock')"><span class="nIco">__NAV__box__</span><span>المخزون</span></button>
@@ -371,13 +395,13 @@ function show(id){
     document.querySelectorAll('#bottomNav button').forEach(b=>{ b.style.display=(!vw||['pgHome','pgReports','pgSettings'].includes(b.dataset.pg))?'':'none'; });
     goPg('pgHome'); }
 }
-function paintNav(){ document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const k=el.textContent.match(/__NAV__(\w+)__/); el.innerHTML=k?ic(k[1],20):''; }); }
+function paintNav(){ const bl=document.getElementById('bLogo'); const sl=(document.querySelector('#brand img')||{}).src; if(bl&&sl) bl.src=sl; document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const k=el.textContent.match(/__NAV__(\w+)__/); el.innerHTML=k?ic(k[1],20):''; }); }
 function goPg(id){
   document.querySelectorAll('.pg').forEach(x=>x.classList.toggle('hide',x.id!==id));
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
   if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
   if(id==='pgItems'){ renderAdmTeam(); if(!isAdmin()) renderSup(); }
-  if(id==='pgHome'){ updateWin(); loadAnn(); if(!$('dMonth').value){ $('dMonth').value=today().slice(0,7); $('dUpTo').value=today(); } renderDash(); }
+  if(id==='pgHome'){ fillDashFilters(); updateWin(); loadAnn(); if(!$('dMonth').value){ $('dMonth').value=today().slice(0,7); $('dUpTo').value=today(); } renderDash(); }
   if(id==='pgInvites'){ renderInvites(); }
   if(id==='pgStock'){ fillStockReps(); }
 }
@@ -730,12 +754,25 @@ function createView(){
 function delView(i){ const d=db(); d.viewKeys.splice(i,1); dbSave(d); renderInvites() }
 
 /* ===== المرحلة 8: المؤشرات (الداشبورد) ===== */
+function syncMonth(){ $('dMonth').value=$('dMonthSel').value; renderDash() }
+function fillDashFilters(){
+  const d=db(); const mon=$('dMonth').value||today().slice(0,7);
+  const months=[]; const base=new Date(); for(let i=0;i<12;i++){ const x=new Date(base.getFullYear(),base.getMonth()-i,1); months.push(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')) }
+  $('dMonthSel').innerHTML=months.map(m=>{const dt=new Date(+m.slice(0,4),+m.slice(5,7)-1,1); const lab=dt.toLocaleDateString('ar-EG',{month:'long',year:'numeric'}); return `<option value="${m}" ${m===mon?'selected':''}>${lab}</option>`}).join('');
+  const items=isAdmin()?adminData().items:((d.snap||{}).items||[]);
+  const depts=[...new Set(items.map(i=>i.dept).filter(Boolean))];
+  const cur=$('dDeptSel').value;
+  $('dDeptSel').innerHTML='<option value="">اختيار القسم</option>'+depts.map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${esc(x)}</option>`).join('');
+}
 async function renderDash(){
   const d=db(); const mon=($('dMonth').value||today().slice(0,7)); const upTo=($('dUpTo').value||today());
   $('dMonth').value=mon; $('dUpTo').value=upTo;
   if(upTo.slice(0,7)!==mon){ $('dNote').textContent='تاريخ الحتى يجب أن يكون في الشهر المختار'; return }
   $('dNote').textContent='جاري حساب المؤشرات...';
-  const data=await collectMonth(mon,upTo);
+  let data=await collectMonth(mon,upTo);
+  const dept=($('dDeptSel')||{value:''}).value;
+  if(dept){ const keep=new Set(data.items.filter(i=>i.dept===dept).map(i=>up(i.code)));
+    data={...data, items:data.items.filter(i=>i.dept===dept), targets:(data.targets||[]).filter(t=>keep.has(up(t.icode))), out:data.out.map(rec=>({rep:rec.rep,days:rec.days.map(x=>({date:x.date,e:{...x.e,items:(x.e.items||[]).filter(y=>keep.has(up(y.icode)))}}))}))}; }
   const reps=data.reps, items=data.items, out=data.out;
   let sales=0,ret=0,netC=0,val=0,ton=0,col=0,vis=0,tq=0,tv=0,tt=0,daySales=0,dayRet=0,covered=0,best=null,bestV=-1;
   const repByCode={}; reps.forEach(r=>repByCode[up(r.code)]=r);
@@ -768,7 +805,7 @@ async function renderDash(){
     ['أفضل مشرف',bestSup?bestSup[0]:'-','بالقيمة']
   ];
   const iconFor=t=>{ if(t.includes('كرتون (صافي)')) return 'cart'; if(t.includes('قيمة')&&t.includes('المحقق')) return 'money'; if(t.includes('طن')&&t.includes('نسبة')) return 'pct'; if(t.includes('المحقق طن')) return 'scale'; if(t.includes('المرتجعات')) return 'return'; if(t.includes('اليومي')) return 'daily'; if(t.includes('التغطية')) return 'map'; if(t.includes('المحصل')) return 'cash'; if(t.includes('الزيارات')) return 'visit'; if(t.includes('الهدف')) return 'target'; if(t.includes('نسبة التحقيق')) return 'pct'; if(t.includes('أفضل مندوب')) return 'medal'; if(t.includes('أفضل مشرف')) return 'user'; return 'chart'; };
-  $('dCards').innerHTML=cards.map((c,ix)=>`<div class="kc"><div class="kcTop"><span class="kIco">${ic(iconFor(c[0]),20)}</span><div class="v">${c[1]===''?'-':esc(String(c[1]))}</div></div><div class="t">${esc(c[0])}</div><div class="s">${esc(String(c[2]))}</div></div>`).join('');
+  $('dCards').innerHTML=cards.map((c,ix)=>`<div class="kc"><span class="kIco">${ic(iconFor(c[0]),26)}</span><div class="kTxt"><div class="v">${c[1]===''?'-':esc(String(c[1]))}</div><div class="t">${esc(c[0])}</div><div class="s">${esc(String(c[2]))}</div></div></div>`).join('');
   $('dNote').textContent='المؤشرات محسوبة من التقارير المعتمدة والمرسلة حتى '+upTo+'.';
   renderCharts(data,mon,upTo);
 }
