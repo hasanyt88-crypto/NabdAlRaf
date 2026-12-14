@@ -41,7 +41,7 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
 .bnav button{flex:1;background:transparent;border:0;color:#cfe0ff;font-size:12px;font-weight:700;padding:8px 2px;border-radius:14px}
 .bnav button.on{background:linear-gradient(90deg,#f97316,#fb923c);color:#fff}
 #app .card{margin:12px auto}
-</style></head>
+</style><style>.kcards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.kc{background:#fff;border-radius:18px;padding:12px;border:1px solid #e5edf9;box-shadow:0 6px 14px rgba(11,42,107,.08)}.kc .v{font-size:22px;font-weight:900;color:#f97316}.kc .t{font-size:12px;color:#64748b;margin-top:4px}.kc .s{font-size:11px;color:#94a3b8}</style><style>.dRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.dRow input{width:70px;height:40px;border:1.5px solid #8fb6f2;border-radius:12px;text-align:center;font-size:16px}</style><style>.aSec{margin:14px 0 6px;font-weight:900;color:#0b2a6b}.aRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid #eef3fb;font-size:14px}.aBox{border:1.5px solid #8fb6f2;border-radius:16px;padding:10px;margin:8px 0;background:#f8fbff}.aBox input,.aBox select{width:100%;height:44px;border:1.5px solid #8fb6f2;border-radius:14px;padding:0 12px;margin:4px 0;font-size:15px;background:#fff}.aDel{width:auto;height:34px;padding:0 10px;font-size:13px}</style></head>
 <body>
 <script src="xlsx.full.min.js"></script>
 <div class="wrap">
@@ -78,15 +78,37 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
     </div>
 
     <section id="pgHome" class="pg">
-      <div class="card"><div class="head"><b>الرئيسية</b><i></i></div>
-        <div class="sub" id="supStat"></div>
-        <div class="note">الداشبورد الكامل (المبيعات والمؤشرات) يُضاف في المرحلة القادمة.</div>
+      <div class="card"><div class="head"><b>المؤشرات</b><i></i></div>
+        <div class="field"><input id="dMonth" type="month"></div>
+        <div class="field"><input id="dUpTo" type="date"></div>
+        <button class="btn blue" onclick="renderDash()">عرض</button>
+        <div id="dCards" class="kcards"></div>
+        <div class="note" id="dNote"></div>
       </div>
     </section>
 
     <section id="pgDaily" class="pg hide">
-      <div class="card"><div class="head"><b>التقرير اليومي</b><i></i></div>
-        <div class="field"><input id="supDate" type="date"></div>
+      <div class="card"><div class="head"><b>إدخال يومي</b><i></i></div>
+        <div class="note">1) التاريخ</div>
+        <div class="field"><input id="supDate" type="date" onchange="loadDaily()"></div>
+        <div class="note">2) معد التقرير</div>
+        <select id="dMaker" style="width:100%;height:50px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 12px;margin:6px 0;font-size:16px"><option value="مندوب">مندوب</option><option value="مشرف">مشرف</option></select>
+        <div class="note">3) القسم</div>
+        <select id="dDept" onchange="renderDailyItems()" style="width:100%;height:50px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 12px;margin:6px 0;font-size:16px"></select>
+        <div class="note">4) المندوب</div>
+        <select id="dRep" onchange="loadDaily()" style="width:100%;height:50px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 12px;margin:6px 0;font-size:16px"></select>
+        <div class="note" id="dStatus"></div>
+        <div class="note">5) الأصناف المباعة والمرتجع (بالكرتون)</div>
+        <div id="dItems"></div>
+        <div class="note">6) عدد الزيارات</div>
+        <div class="field"><input id="dVis" type="number" min="0" placeholder="عدد الزيارات (رقم)"></div>
+        <div class="note">7) المنافذ</div>
+        <div class="field" style="margin-bottom:6px"><input id="dOutIn" placeholder="اسم منفذ جديد"><button class="btn ghost" style="width:auto;height:40px;margin:0 6px;padding:0 12px" onclick="addOutlet()">+</button></div>
+        <div id="dOutList" class="note"></div>
+        <div class="note">8) قيمة التحصيل</div>
+        <div class="field"><input id="dCol" type="number" min="0" placeholder="0"></div>
+        <button class="btn orange" onclick="saveDaily()">حفظ التقرير</button>
+        <div class="head" style="margin-top:14px"><b>آخر الإدخالات</b><i></i></div>
         <div id="supReps"></div>
         <div id="repEdit" class="hide"></div>
       </div>
@@ -102,16 +124,39 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
     </section>
 
     <section id="pgItems" class="pg hide">
-      <div class="card"><div class="head"><b>الأصناف والفريق</b><i></i></div>
+      <div id="admTeam"></div>
+      <div class="card" id="supTeamCard"><div class="head"><b>الأصناف والفريق</b><i></i></div>
         <input id="q" placeholder="بحث" oninput="renderSup()" style="width:100%;height:46px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 14px;margin:6px 0;font-size:16px">
         <div class="tabsRow"><button class="btn ghost" id="tP" onclick="setTab('p')">الأصناف</button><button class="btn ghost" id="tT" onclick="setTab('t')">فريقي</button></div>
         <div id="supList"></div>
       </div>
     </section>
 
+    <section id="pgInvites" class="pg hide">
+      <div class="card"><div class="head"><b>إرسال الدعوات</b><i></i></div>
+        <div class="note">أرسل رمز الدخول وكلمة السر لكل مشرف أو مندوب من هنا.</div>
+        <div id="invList"></div>
+        <button class="btn green" onclick="shareAllInv()">مشاركة الكل</button>
+      </div>
+      <div class="card"><div class="head"><b>حسابات الاطلاع فقط</b><i></i></div>
+        <div class="note">مدير مبيعات أو قناة أو قطاع: يرى الداشبورد والتقارير فقط، ولا يكتب شيئاً.</div>
+        <div class="aBox"><input id="vName" placeholder="الاسم"><select id="vRole"><option value="مدير مبيعات">مدير مبيعات</option><option value="قناة">قناة</option><option value="قطاع">قطاع</option></select><button class="btn blue" onclick="createView()">إنشاء دعوة اطلاع</button></div>
+        <div id="viewList"></div>
+        <div class="note">بعد الإنشاء انشر من الإعدادات حتى يعمل الحساب.</div>
+      </div>
+    </section>
+
     <section id="pgStock" class="pg hide">
       <div class="card"><div class="head"><b>المخزون والمديونية</b><i></i></div>
-        <div class="note">هذه الصفحة تُضاف في المرحلة القادمة.</div>
+        <select id="stRep" onchange="loadStock()" style="width:100%;height:50px;border:1.5px solid #8fb6f2;border-radius:16px;padding:0 12px;margin:6px 0;font-size:16px"></select>
+        <div class="field"><input id="stMonth" type="month" onchange="loadStock()"></div>
+        <div class="field"><input id="stDebt" type="number" min="0" placeholder="المديونية المدورة (أول الشهر)"></div>
+        <div class="note">المخزون لكل صنف (كرتون): أول / سحب / آخر. الصافي يُحسب من المبيعات المعتمدة.</div>
+        <div id="stRows"></div>
+        <button class="btn green" onclick="saveStock()">حفظ</button>
+      </div>
+      <div class="card"><div class="head"><b>ملخص الشهر</b><i></i></div>
+        <div id="stSum" class="note">اختر المندوب والشهر</div>
       </div>
     </section>
 
@@ -136,11 +181,12 @@ body::after{content:"";position:fixed;inset:-50%;pointer-events:none;z-index:-1;
     </section>
 
     <nav id="bottomNav" class="bnav">
-      <button data-pg="pgHome" onclick="goPg('pgHome')">الرئيسية</button>
+      <button data-pg="pgHome" onclick="goPg('pgHome')">الداشبورد</button>
       <button data-pg="pgDaily" onclick="goPg('pgDaily')">اليومي</button>
-      <button data-pg="pgReports" onclick="goPg('pgReports')">التقارير</button>
-      <button data-pg="pgItems" onclick="goPg('pgItems')">الأصناف</button>
       <button data-pg="pgStock" onclick="goPg('pgStock')">المخزون</button>
+      <button data-pg="pgItems" onclick="goPg('pgItems')">الفريق</button>
+      <button data-pg="pgReports" onclick="goPg('pgReports')">التقارير</button>
+      <button data-pg="pgInvites" onclick="goPg('pgInvites')">الدعوات</button>
       <button data-pg="pgSettings" onclick="goPg('pgSettings')">الإعدادات</button>
     </nav>
   </div>
@@ -166,20 +212,25 @@ function show(id){
   $('app').classList.toggle('hide',!app);
   if(app){ const adm=(curSess().role==='admin'); $('roleTxt').textContent=adm?'حساب الإدارة':'مشرف مبيعات';
     $('setAdm').classList.toggle('hide',!adm); $('setSup').classList.toggle('hide',adm);
-    document.querySelectorAll('#bottomNav button').forEach(b=>{ b.style.display=(adm&&b.dataset.pg!=='pgSettings')?'none':''; });
-    goPg(adm?'pgSettings':'pgHome'); }
+    const vw=(curSess().role==='view');
+    document.querySelectorAll('#bottomNav button').forEach(b=>{ b.style.display=(!vw||['pgHome','pgReports','pgSettings'].includes(b.dataset.pg))?'':'none'; });
+    goPg('pgHome'); }
 }
 function goPg(id){
   document.querySelectorAll('.pg').forEach(x=>x.classList.toggle('hide',x.id!==id));
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
-  if(id==='pgDaily'){ renderSupReps(); }
-  if(id==='pgItems'){ renderSup(); }
+  if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
+  if(id==='pgItems'){ renderAdmTeam(); if(!isAdmin()) renderSup(); }
+  if(id==='pgHome'){ if(!$('dMonth').value){ $('dMonth').value=today().slice(0,7); $('dUpTo').value=today(); } renderDash(); }
+  if(id==='pgInvites'){ renderInvites(); }
+  if(id==='pgStock'){ fillStockReps(); }
 }
 function showLogin(){show('sLogin')}
 function init(){
   const d=db();
-  if(d.session&&d.session.role==='admin'){ $('urlIn').value=d.url||''; $('admKeyIn').value=d.adminKey||''; show('sAdmin'); return }
+  if(d.session&&d.session.role==='admin'){ $('urlIn').value=d.url||''; $('admKeyIn').value=d.adminKey||''; if(!BUILT&&d.master) rebuildBuilt(d.master); show('sAdmin'); return }
   if(d.session&&d.session.role==='rep'){ $('repName').textContent=d.session.name; show('sRep'); openRep(); return }
+  if(d.session&&d.session.role==='view'){ $('supName').textContent=d.session.name; show('sSup'); return }
   if(d.session&&d.session.role==='sup'){ $('supName').textContent=d.session.name; show('sSup'); if(d.snap){SUP=d.snap; $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length} renderSupReps(); return }
   show('sLogin');   // الشاشة الأولى دائماً: تسجيل الدخول
 }
@@ -200,15 +251,24 @@ function doLogin(){
   }
   supLogin(n,p);
 }
+async function viewLogin(code,token){
+  let m=null; try{ m=await kvCall(token,{op:'get',key:'master'}); }catch(e){ return false }
+  let md=null; try{ md=JSON.parse(m) }catch(e){}
+  if(!md) return false;
+  const d=db(); d.session={role:'view',name:(d.viewKeys||[]).find(v=>v.code===code)?.name||code,code,token}; d.viewData={items:md.items||[],reps:md.reps||[],targets:md.targets||[]}; dbSave(d);
+  show('sSup'); $('supName').textContent=d.session.name; return true;
+}
 async function supLogin(n,p){
   const code=up(n), token=code+'.'+p;
   try{
     const data=await kvGet(token,'to_'+code).catch(()=>null);
+    if(!data && code.startsWith('V-')){ if(await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة'); return }
     if(!data){ // قد يكون المندوب: التحقق من الرمز بقراءة مفتاح تقريره
       let ok=true;
       try{ await kvCall(token,{op:'get',key:'r_'+code+'_'+today()}) }catch(e){ ok=false }
-      if(!ok){say('الاسم أو كلمة المرور غير صحيحة');return}
+      if(!ok){ if(await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
       const d0=db(); const rk=((d0.snap||{}).reps||[]).find(x=>x.code===code);
+      if(!d0.repKeys){}
       const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d);
       $('repName').textContent=d.session.name; show('sRep'); openRep(); return;
     }
@@ -278,6 +338,7 @@ async function readFile(){
   });
   d.supKeys=keep; dbSave(d);
   BUILT={items,reps,sups,targets};
+  { const dm=db(); dm.master={items,reps,targets,areas:(dm.master&&dm.master.areas)||[],supNames:(dm.master&&dm.master.supNames)||[]}; dbSave(dm); }
   renderBuilt();
   const used=[sEmp,sProd,sTgt].filter(Boolean);
   const ignored=wb.SheetNames.filter(n=>!used.includes(n));
@@ -300,7 +361,9 @@ async function publishAll(){
     const map={}; BUILT.sups.forEach(s=>{map[s.code]=s.code+'.'+s.secret});
     const dd=db(); ensureRepKeys(dd,BUILT.reps); dbSave(dd);
     BUILT.reps.forEach(r=>{const k=dd.repKeys[r.code]; map[k.code]=k.code+'.'+k.secret});
+    (dd.viewKeys||[]).forEach(v=>{map[v.code]=v.code+'.'+v.secret});
     await kvPut(key,'auth',map);
+    await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup})),targets:BUILT.targets||[]});
     for(const s of BUILT.sups){
       const rc=new Set(s.reps.map(r=>r.code));
       await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep))});
@@ -408,8 +471,10 @@ const RPT={
 };
 /* تجميع تقارير الشهر حتى التاريخ المختار من مفاتيح r_ لكل مندوب */
 async function collectMonth(month,upTo){
-  const d=db(); const sn=d.snap||{}; const sess=d.session||{};
-  const reps=uniq(sn.reps,x=>up(x.code)); const items=uniq(sn.items,x=>up(x.code));
+  const d=db(); const sn=d.snap||{}; let sess=d.session||{};
+  let reps=uniq(sn.reps,x=>up(x.code)); let items=uniq(sn.items,x=>up(x.code));
+  if(sess.role==='admin'){ const a=adminData(); reps=uniq(a.reps,x=>up(x.code)); items=uniq(a.items,x=>up(x.code)); sess={token:d.adminKey||''}; }
+  if(sess.role==='view'){ const a=adminData(); reps=uniq(a.reps,x=>up(x.code)); items=uniq(a.items,x=>up(x.code)); }
   const days=[]; const last=Math.min(new Date(upTo+'T00:00:00').getDate(), new Date(month+'-01T00:00:00').getDate()*0+31);
   const dim=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
   for(let i=1;i<=dim;i++){const ds=month+'-'+String(i).padStart(2,'0'); if(ds<=upTo) days.push(ds)}
@@ -422,7 +487,8 @@ async function collectMonth(month,upTo){
     }
     out.push(rec);
   }
-  return {reps,items,out,sup:sn.sup||{}};
+  const vt=(sess.role==='view')?((d.viewData||{}).targets||[]):null;
+  return {reps,items,out,sup:(isAdmin()?{code:'',name:'الإدارة'}:(sn.sup||{})),targets:vt||(isAdmin()?((BUILT&&BUILT.targets)||[]):(sn.targets||[]))};
 }
 function priceOf(it,rep){return (rep.region&&/جنوب/.test(rep.region))?(+it.ps||0):(+it.pn||0)}
 function tgtQty(data,rep,icode,month){return (data.targets||[]).filter(t=>t.rep===rep.code&&t.icode===icode&&t.month===month).reduce((a,t)=>a+(+t.qty||0),0)}
@@ -476,6 +542,243 @@ async function exportReport(){
   try{ if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});say('تمت المشاركة: '+name);return} }catch(e){}
   XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
+
+/* ===== المرحلة 7: الداشبورد والدعوات وتقارير الإدارة ===== */
+function isAdmin(){return curSess().role==='admin'}
+function adminData(){ // بيانات الإدارة من آخر قراءة للملف في هذه الجلسة
+  if(curSess().role==='view'){ const v=db().viewData||{}; return {reps:v.reps||[],items:v.items||[],sups:[]} }
+  return {reps:(BUILT&&BUILT.reps)||[],items:(BUILT&&BUILT.items)||[],sups:(BUILT&&BUILT.sups)||[]};
+}
+function renderInvites(){
+  if(!isAdmin()){ $('invList').innerHTML='<div class="note">هذه الصفحة للإدارة فقط</div>'; $('viewList').innerHTML=''; return }
+  const d=db(); const a=adminData(); const sk=(BUILT&&BUILT.sups&&BUILT.sups.length)?BUILT.sups.map(x=>({label:x.label,code:x.code,secret:x.secret})):Object.values(d.supKeys||{});
+  const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}`;
+  window.__invTexts=[];
+  let h=sk.map(x=>{ window.__invTexts.push(msgTxt(x.label,x.code,x.secret)); return `<div class="row"><div><b>${esc(x.label)}</b><div class="m">مشرف</div></div><div class="m" dir="ltr">${esc(x.code)}<br>${esc(x.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>`}).join('');
+  const rk=Object.values(d.repKeys||{});
+  h+=rk.map(r=>{const nm=(a.reps.find(x=>up(x.code)===r.code)||{}).name||r.code; window.__invTexts.push(msgTxt(nm,r.code,r.secret)); return `<div class="row"><div><b>${esc(nm)}</b><div class="m">مندوب</div></div><div class="m" dir="ltr">${esc(r.code)}<br>${esc(r.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>`}).join('');
+  $('invList').innerHTML=h||'<div class="note">لا توجد دعوات بعد. اقرأ ملف الرفع ثم انشر.</div>';
+  $('viewList').innerHTML=(d.viewKeys||[]).map((v,i)=>`<div class="row"><div><b>${esc(v.name)}</b><div class="m">${esc(v.role)}</div></div><div class="m" dir="ltr">${esc(v.code)}<br>${esc(v.secret)}</div><button class="btn red aDel" onclick="delView(${i})">حذف</button></div>`).join('');
+}
+async function shareInv(i){
+  const t=window.__invTexts[i]||''; try{ if(navigator.share){ await navigator.share({text:t}); return } }catch(e){}
+  try{ await navigator.clipboard.writeText(t); say('تم نسخ الدعوة') }catch(e){ say('انسخ البيانات يدوياً') }
+}
+function shareAllInv(){ const t=(window.__invTexts||[]).join('\n\n'); if(!t){say('لا توجد دعوات');return} shareInv(-1); }
+function createView(){
+  const n=$('vName').value.trim(); if(!n){say('أدخل الاسم');return}
+  const d=db(); d.viewKeys=d.viewKeys||[];
+  d.viewKeys.push({name:n,role:$('vRole').value,code:'V-'+Math.random().toString(36).slice(2,7).toUpperCase(),secret:Math.random().toString(36).slice(2,10)});
+  dbSave(d); $('vName').value=''; renderInvites(); say('أُنشئ حساب الاطلاع، انشر من الإعدادات');
+}
+function delView(i){ const d=db(); d.viewKeys.splice(i,1); dbSave(d); renderInvites() }
+
+/* ===== المرحلة 8: المؤشرات (الداشبورد) ===== */
+async function renderDash(){
+  const d=db(); const mon=($('dMonth').value||today().slice(0,7)); const upTo=($('dUpTo').value||today());
+  $('dMonth').value=mon; $('dUpTo').value=upTo;
+  if(upTo.slice(0,7)!==mon){ $('dNote').textContent='تاريخ الحتى يجب أن يكون في الشهر المختار'; return }
+  $('dNote').textContent='جاري حساب المؤشرات...';
+  const data=await collectMonth(mon,upTo);
+  const reps=data.reps, items=data.items, out=data.out;
+  let sales=0,ret=0,netC=0,val=0,ton=0,col=0,vis=0,tq=0,tv=0,tt=0,daySales=0,dayRet=0,covered=0,best=null,bestV=-1;
+  const repByCode={}; reps.forEach(r=>repByCode[up(r.code)]=r);
+  const perSup={};
+  out.forEach(rec=>{
+    let rv=0,rc=0,rr=0,rcol=0,rvis=0,rdc=0,rdr=0;
+    rec.days.forEach(x=>{ rcol+=+x.e.collection||0; rvis+=+x.e.visits||0;
+      (x.e.items||[]).forEach(y=>{const it=items.find(i=>up(i.code)===up(y.icode))||{}; const c=+y.c||0,r=+y.r||0; rc+=c; rr+=r; rv+=(c-r)*priceOf(it,rec.rep); ton+=(c-r)*(+it.weight||0); if(x.date===upTo){rdc+=c;rdr+=r}})});
+    if(rec.days.length) covered++;
+    netC+=rc-rr; ret+=rr; sales+=rc; val+=rv; col+=rcol; vis+=rvis; daySales+=rdc; dayRet+=rdr;
+    if(rv>bestV){bestV=rv;best=rec.rep.name}
+    const sup=rec.rep.sup||'-'; perSup[sup]=(perSup[sup]||0)+rv;
+  });
+  (data.targets||[]).filter(t=>t.month===mon).forEach(t=>{const it=items.find(i=>up(i.code)===up(t.icode))||{}; const r=repByCode[up(t.rep)]||{}; const q=+t.qty||0; tq+=q; tv+=q*priceOf(it,r); tt+=q*(+it.weight||0)});
+  const pct=(a,b)=>b?Math.round(a/b*1000)/10+'%':'-';
+  const bestSup=Object.entries(perSup).sort((a,b)=>b[1]-a[1])[0];
+  const cards=[
+    ['المحقق كرتون (صافي)',netC,'من '+sales+' مباع'],
+    ['المحقق قيمة',Math.round(val),'شهري تراكمي'],
+    ['المحقق طن',ton.toFixed(2),'حسب الوزن'],
+    ['نسبة التحقيق من هدف الطن',pct(ton,tt),'من '+tt.toFixed(2)+' طن'],
+    ['المرتجعات / المبيعات',pct(ret,sales),'شهري'],
+    ['المحقق اليومي (كرتون)',daySales-dayRet,'يوم '+upTo],
+    ['نسبة التغطية',pct(covered,reps.length),covered+' من '+reps.length+' مندوب'],
+    ['المحصل',Math.round(col),'قيمة التحصيل'],
+    ['الزيارات',vis,'محققة'],
+    ['الهدف قيمة',Math.round(tv),'من ملف الأهداف'],
+    ['نسبة التحقيق من هدف القيمة',pct(val,tv),'قيمة'],
+    ['أفضل مندوب',best||'-','بالقيمة'],
+    ['أفضل مشرف',bestSup?bestSup[0]:'-','بالقيمة']
+  ];
+  $('dCards').innerHTML=cards.map(c=>`<div class="kc"><div class="v">${c[1]===''?'-':esc(String(c[1]))}</div><div class="t">${esc(c[0])}</div><div class="s">${esc(String(c[2]))}</div></div>`).join('');
+  $('dNote').textContent='المؤشرات محسوبة من التقارير المعتمدة والمرسلة حتى '+upTo+'.';
+}
+
+/* ===== المرحلة 9: المخزون والمديونية ===== */
+function stockReps(){ return isAdmin()?uniq(adminData().reps,x=>up(x.code)):uniq(((db().snap||{}).reps)||[],x=>up(x.code)) }
+function stockItems(){ return isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code)) }
+function fillStockReps(){
+  const reps=stockReps();
+  $('stRep').innerHTML=reps.map(r=>`<option value="${esc(r.code)}">${esc(r.name)}</option>`).join('')||'<option value="">لا يوجد مناديب</option>';
+  if(!$('stMonth').value) $('stMonth').value=today().slice(0,7);
+  loadStock();
+}
+function stKey(rep,mon){return 'st_'+up(rep)+'_'+mon}
+async function repMonthSold(rep,mon,upTo){
+  const sess=isAdmin()?{token:db().adminKey||''}:curSess(); let c={};
+  const dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
+  for(let i=1;i<=dim;i++){ const ds=mon+'-'+String(i).padStart(2,'0'); if(ds>upTo) break;
+    try{ const e=await kvGet(sess.token,rkey(rep,ds)); if(e&&e.status){ (e.items||[]).forEach(y=>{ c[up(y.icode)]=(c[up(y.icode)]||0)+(+y.c||0)-(+y.r||0) }) } }catch(x){} }
+  return c;
+}
+async function loadStock(){
+  const rep=$('stRep').value, mon=$('stMonth').value||today().slice(0,7); $('stMonth').value=mon;
+  if(!rep){ $('stRows').innerHTML=''; return }
+  const items=stockItems(); const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+  const st=await kvGet(sess.token,stKey(rep,mon)).catch(()=>null)||{items:{},debt:''};
+  $('stDebt').value=st.debt||'';
+  $('stRows').innerHTML=items.map(it=>{const v=(st.items||{})[up(it.code)]||{};
+    return `<div class="rr"><span>${esc(it.name)}</span><span><input data-sk="${esc(up(it.code))}" data-f="f" type="number" min="0" value="${v.f||''}" placeholder="أول"> <input data-sk="${esc(up(it.code))}" data-f="w" type="number" min="0" value="${v.w||''}" placeholder="سحب"> <input data-sk="${esc(up(it.code))}" data-f="l" type="number" min="0" value="${v.l||''}" placeholder="آخر"></span></div>`}).join('')||'<div class="note">لا توجد أصناف</div>';
+  const sold=await repMonthSold(rep,mon,today());
+  let tot=0; const lines=items.filter(it=>sold[up(it.code)]).map(it=>{const n=sold[up(it.code)]; tot+=n; return `<div class="rr"><span>${esc(it.name)}</span><span>صافي المبيعات: ${n}</span></div>`});
+  $('stSum').innerHTML=(lines.join('')||'لا مبيعات معتمدة لهذا الشهر')+`<div class="rr"><b>الإجمالي (كرتون)</b><b>${tot}</b></div>`;
+}
+async function saveStock(){
+  const rep=$('stRep').value, mon=$('stMonth').value; if(!rep||!mon){say('اختر المندوب والشهر');return}
+  const items={};
+  document.querySelectorAll('#stRows input[data-sk]').forEach(el=>{const k=el.dataset.sk; items[k]=items[k]||{}; items[k][el.dataset.f]=+el.value||0});
+  const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+  const obj={debt:+$('stDebt').value||0,items,rep:up(rep),month:mon,by:sess.name||'الإدارة',updatedAt:new Date().toISOString()};
+  try{ await kvPut(sess.token,stKey(rep,mon),obj); say('تم حفظ المخزون'); loadStock() }catch(e){ say(e.message) }
+}
+
+/* ===== المرحلة 10: الإدخال اليومي التفصيلي (مشرف / إدارة) ===== */
+let DOUT=[];
+function dailyReps(){ return isAdmin()?uniq(adminData().reps,x=>up(x.code)):uniq(((db().snap||{}).reps)||[],x=>up(x.code)) }
+function dailyItems(){ return isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code)) }
+function dailyToken(){ return isAdmin()?(db().adminKey||''):curSess().token }
+function dailyName(){ return isAdmin()?'الإدارة':(curSess().name||'') }
+function renderDailyHead(){
+  const reps=dailyReps(), items=dailyItems();
+  if(!$('supDate').value) $('supDate').value=today();
+  const depts=[...new Set(items.map(i=>i.dept).filter(Boolean))];
+  const cur=$('dDept').value;
+  $('dDept').innerHTML='<option value="">كل الأقسام</option>'+depts.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  $('dDept').value=cur||'';
+  const cr=$('dRep').value;
+  $('dRep').innerHTML=reps.map(r=>`<option value="${esc(r.code)}">${esc(r.name)}</option>`).join('')||'<option value="">لا يوجد مناديب</option>';
+  if(cr) $('dRep').value=cr;
+  renderDailyLog();
+}
+function renderDailyItems(){
+  const dept=$('dDept').value; const items=dailyItems().filter(i=>!dept||i.dept===dept);
+  const cur=DOUT.__map||{};
+  $('dItems').innerHTML=items.map(it=>{const v=cur[up(it.code)]||{};
+    return `<div class="dRow"><span>${esc(it.name)}</span><span><input data-di="${esc(up(it.code))}" data-f="c" type="number" min="0" value="${v.c||''}" placeholder="مباع"> <input data-di="${esc(up(it.code))}" data-f="r" type="number" min="0" value="${v.r||''}" placeholder="مرتجع"></span></div>`}).join('')||'<div class="note">لا توجد أصناف</div>';
+}
+async function loadDaily(){
+  const rep=$('dRep').value, date=$('supDate').value||today(); $('supDate').value=date;
+  if(!rep){ $('dItems').innerHTML=''; return }
+  const e=await kvGet(dailyToken(),rkey(rep,date)).catch(()=>null);
+  DOUT=[]; DOUT.__map={};
+  (e&&e.items||[]).forEach(y=>{DOUT.__map[up(y.icode)]={c:y.c,r:y.r}});
+  $('dVis').value=e&&e.visits!=null?e.visits:''; $('dCol').value=e&&e.collection!=null?e.collection:'';
+  $('dMaker').value=(e&&e.maker)||'مندوب';
+  DOUT.outlets=(e&&e.outlets)||[]; renderOutlets();
+  $('dStatus').textContent=e&&e.status?('الحالة: '+(e.status==='approved'?'معتمد':'بانتظار الاعتماد')+(e.editedBy?' · آخر تعديل: '+e.editedBy:'')):'لم يُدخل التقرير بعد';
+  renderDailyItems();
+}
+function renderOutlets(){ $('dOutList').innerHTML=(DOUT.outlets||[]).map((o,i)=>`<div class="dRow"><span>${esc(o)}</span><button class="btn ghost" style="width:auto;height:34px;padding:0 10px" onclick="delOutlet(${i})">حذف</button></div>`).join('')||'لا توجد منافذ' }
+function addOutlet(){ const v=$('dOutIn').value.trim(); if(!v){say('أدخل اسم المنفذ');return} DOUT.outlets=DOUT.outlets||[]; DOUT.outlets.push(v); $('dOutIn').value=''; renderOutlets() }
+function delOutlet(i){ DOUT.outlets.splice(i,1); renderOutlets() }
+async function saveDaily(){
+  const rep=$('dRep').value, date=$('supDate').value; if(!rep||!date){say('اختر المندوب والتاريخ');return}
+  const items=[]; const map={};
+  document.querySelectorAll('#dItems input[data-di]').forEach(el=>{const k=el.dataset.di; map[k]=map[k]||{icode:k,c:0,r:0}; map[k][el.dataset.f]=+el.value||0});
+  Object.values(map).forEach(x=>{ if(x.c||x.r) items.push(x) });
+  // ادمج مع أصناف الأقسام الأخرى المحفوظة مسبقاً
+  const prev=(DOUT.__map)||{}; Object.keys(prev).forEach(k=>{ if(!map[k]&&prev[k]&&(prev[k].c||prev[k].r)){ if(!items.find(x=>x.icode===k)) items.push({icode:k,c:prev[k].c||0,r:prev[k].r||0}) } });
+  const obj={rep:up(rep),date,items,visits:+$('dVis').value||0,collection:+$('dCol').value||0,outlets:DOUT.outlets||[],maker:$('dMaker').value,status:'approved',by:dailyName(),editedBy:dailyName(),updatedAt:new Date().toISOString()};
+  try{
+    await kvPut(dailyToken(),rkey(rep,date),obj);
+    await kvPut(dailyToken(),akey(rep,date),obj);
+    say('تم حفظ التقرير واعتماده ورفعه للإدارة');
+    loadDaily(); renderDailyLog();
+  }catch(e){ say(e.message) }
+}
+async function renderDailyLog(){
+  const date=$('supDate').value||today(); const reps=dailyReps(); let h='';
+  for(const r of reps){ const e=await kvGet(dailyToken(),rkey(r.code,date)).catch(()=>null);
+    const st=e&&e.status?(e.status==='approved'?'معتمد':'بانتظار'):'لم يُدخل';
+    h+=`<div class="row" style="cursor:pointer" onclick="$('dRep').value='${esc(r.code)}';loadDaily()"><div><b>${esc(r.name)}</b><div class="m">${st}${e&&e.editedBy?' · '+esc(e.editedBy):''}</div></div><div class="m">${e&&e.items?e.items.length:0} صنف</div></div>`; }
+  $('supReps').innerHTML=h||'<div class="note">لا يوجد مناديب</div>';
+}
+function openRepEdit(repCode){ $('dRep').value=repCode; loadDaily() }
+function renderSupReps(){ renderDailyHead(); }
+
+/* ===== المرحلة 11: إدارة الفريق والأصناف (للإدارة) ===== */
+function getMaster(){ const d=db(); return d.master||{items:[],reps:[],targets:[],areas:[],supNames:[]} }
+function saveMaster(m,doRebuild){
+  const d=db(); d.master=m; dbSave(d);
+  if(doRebuild) rebuildBuilt(m);
+}
+function rebuildBuilt(m){
+  const d=db(); const keep=d.supKeys||{};
+  const names={}; m.reps.forEach(r=>{ if(r.sup) names[nrm(r.sup)]=r.sup }); (m.supNames||[]).forEach(x=>{ if(x.name) names[nrm(x.name)]=x.name });
+  const sups=Object.keys(names).map(k=>{
+    const label=names[k]; const old=keep[k]; const code=old?old.code:'S-'+Math.random().toString(36).slice(2,7).toUpperCase();
+    const secret=old?old.secret:Math.random().toString(36).slice(2,10);
+    keep[k]={code,secret,label};
+    return {key:k,label,code,secret,reps:m.reps.filter(r=>nrm(r.sup)===k)};
+  });
+  d.supKeys=keep; d.master=m; dbSave(d);
+  BUILT={items:m.items,reps:m.reps,sups,targets:m.targets||[]};
+  renderBuilt();
+}
+function renderAdmTeam(){
+  if(!isAdmin()){ $('admTeam').innerHTML=''; $('supTeamCard').classList.remove('hide'); return }
+  $('supTeamCard').classList.add('hide');
+  const m=getMaster();
+  const areaOpts=m.areas.map(a=>`<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
+  const supOpts=uniq(m.supNames.map(x=>({code:nrm(x.name),name:x.name})).concat(m.reps.filter(r=>r.sup).map(r=>({code:nrm(r.sup),name:r.sup}))),x=>x.code).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+  const repOpts=m.reps.map(r=>`<option value="${esc(r.code)}">${esc(r.name)}</option>`).join('');
+  const itemOpts=m.items.map(i=>`<option value="${esc(i.code)}">${esc(i.name)}</option>`).join('');
+  const d=db();
+  $('admTeam').innerHTML=`
+  <div class="card"><div class="head"><b>إضافة منطقة</b><i></i></div>
+    <div class="aBox"><input id="aArName" placeholder="اسم المنطقة"><input id="aArBranch" placeholder="الفرع"><button class="btn blue" onclick="addArea()">إضافة</button></div>
+    ${m.areas.map((a,i)=>`<div class="aRow"><span>${esc(a.name)} · ${esc(a.branch||'')}</span><button class="btn red aDel" onclick="delArea(${i})">حذف</button></div>`).join('')}
+  </div>
+  <div class="card"><div class="head"><b>إضافة مشرف</b><i></i></div>
+    <div class="aBox"><input id="aSupName" placeholder="اسم المشرف"><select id="aSupArea"><option value="">المنطقة</option>${areaOpts}</select><button class="btn blue" onclick="addSup()">إضافة</button></div>
+    ${m.supNames.map((x,i)=>`<div class="aRow"><span>${esc(x.name)} · ${esc(x.area||'')}</span><button class="btn red aDel" onclick="delSup(${i})">حذف</button></div>`).join('')}
+  </div>
+  <div class="card"><div class="head"><b>إضافة مندوب</b><i></i></div>
+    <div class="aBox"><input id="aRepName" placeholder="اسم المندوب"><input id="aRepCode" placeholder="كود المندوب"><input id="aRepBranch" placeholder="الفرع"><input id="aRepSpec" placeholder="التخصص"><select id="aRepRegion"><option value="شمال">شمال</option><option value="جنوب">جنوب</option></select><select id="aRepSup"><option value="">المشرف</option>${supOpts}</select><button class="btn blue" onclick="addRep()">إضافة</button></div>
+  </div>
+  <div class="card"><div class="head"><b>نقل مندوب (مشرف)</b><i></i></div>
+    <div class="aBox"><select id="trRep"><option value="">المندوب</option>${repOpts}</select><select id="trSup"><option value="">المشرف الجديد</option>${supOpts}</select><button class="btn orange" onclick="transferRep()">نقل</button></div>
+  </div>
+  <div class="card"><div class="head"><b>إضافة هدف (شهري)</b><i></i></div>
+    <div class="aBox"><select id="tgRep"><option value="">المندوب</option>${repOpts}</select><select id="tgItem"><option value="">الصنف</option>${itemOpts}</select><input id="tgMonth" type="month" value="${today().slice(0,7)}"><input id="tgQty" type="number" min="0" placeholder="الكمية (كرتون)"><button class="btn blue" onclick="addTarget()">إضافة هدف</button></div>
+    ${m.targets.slice(0,40).map((t,i)=>`<div class="aRow"><span>${esc((m.reps.find(r=>up(r.code)===up(t.rep))||{}).name||t.rep)} · ${esc(t.month)} · ${esc((m.items.find(x=>up(x.code)===up(t.icode))||{}).name||t.icode)} · ${t.qty}</span><button class="btn red aDel" onclick="delTarget(${i})">حذف</button></div>`).join('')}
+  </div>
+  <div class="card"><div class="head"><b>إضافة صنف</b><i></i></div>
+    <div class="aBox"><input id="pName" placeholder="اسم الصنف"><input id="pCode" placeholder="كود الصنف"><input id="pCat" placeholder="الفئة"><input id="pDept" placeholder="القسم"><input id="pWeight" type="number" step="any" placeholder="الوزن (طن للكرتون)"><input id="pPn" type="number" placeholder="سعر الشمال"><input id="pPs" type="number" placeholder="سعر الجنوب"><button class="btn blue" onclick="addItem()">إضافة</button></div>
+  </div>`;
+}
+function addArea(){ const m=getMaster(); const n=$('aArName').value.trim(); if(!n){say('أدخل اسم المنطقة');return} m.areas.push({name:n,branch:$('aArBranch').value.trim()}); saveMaster(m,true); renderAdmTeam(); say('تمت الإضافة') }
+function delArea(i){ const m=getMaster(); m.areas.splice(i,1); saveMaster(m,true); renderAdmTeam() }
+function addSup(){ const m=getMaster(); const n=$('aSupName').value.trim(); if(!n){say('أدخل اسم المشرف');return} m.supNames.push({name:n,area:$('aSupArea').value}); saveMaster(m,true); renderAdmTeam(); say('تمت الإضافة') }
+function delSup(i){ const m=getMaster(); const x=m.supNames[i]; if(m.reps.some(r=>nrm(r.sup)===nrm(x.name))){say('لا يمكن الحذف: للمشرف مناديب، انقلهم أولاً');return} m.supNames.splice(i,1); saveMaster(m,true); renderAdmTeam() }
+function addRep(){ const m=getMaster(); const code=up($('aRepCode').value); const n=$('aRepName').value.trim(); if(!code||!n){say('أدخل كود المندوب واسمه');return} if(m.reps.some(r=>up(r.code)===code)){say('الكود موجود مسبقاً');return}
+  m.reps.push({code,name:n,branch:$('aRepBranch').value.trim(),spec:$('aRepSpec').value.trim(),region:$('aRepRegion').value,sup:$('aRepSup').value,bc:'',sc:'',ac:'',tc:''}); saveMaster(m,true); renderAdmTeam(); say('تمت إضافة المندوب') }
+function transferRep(){ const m=getMaster(); const code=$('trRep').value, sup=$('trSup').value; if(!code||!sup){say('اختر المندوب والمشرف الجديد');return} const r=m.reps.find(x=>up(x.code)===up(code)); if(!r) return; r.sup=sup; saveMaster(m,true); renderAdmTeam(); say('تم النقل') }
+function addTarget(){ const m=getMaster(); const rep=$('tgRep').value, icode=$('tgItem').value, month=$('tgMonth').value, qty=+$('tgQty').value||0; if(!rep||!icode||!month||!qty){say('أكمل بيانات الهدف');return} m.targets.push({rep:up(rep),icode:up(icode),month,qty}); saveMaster(m,true); renderAdmTeam(); say('تمت إضافة الهدف') }
+function delTarget(i){ const m=getMaster(); m.targets.splice(i,1); saveMaster(m,true); renderAdmTeam() }
+function addItem(){ const m=getMaster(); const code=up($('pCode').value), name=$('pName').value.trim(); if(!code||!name){say('أدخل كود الصنف واسمه');return} if(m.items.some(i=>up(i.code)===code)){say('الكود موجود مسبقاً');return}
+  m.items.push({code,name,cat:$('pCat').value.trim(),dept:$('pDept').value.trim(),weight:+$('pWeight').value||0,pn:+$('pPn').value||0,ps:+$('pPs').value||0}); saveMaster(m,true); renderAdmTeam(); say('تمت إضافة الصنف') }
 init();
 </script>
 </body>
