@@ -350,11 +350,6 @@ body{font-size:15px}
     </div>
 
     <section id="pgHome" class="pg">
-      <div class="card" id="locCard"><div class="head"><b>موقعي الحالي</b><i></i></div>
-        <div class="note" id="locTxt">لم يُحدَّد الموقع بعد</div>
-        <button class="btn blue" onclick="whereAmI()">تحديد موقعي</button>
-        <a id="locLink" class="note" target="_blank" style="display:none"></a>
-      </div>
       <div class="card" id="winCard"><div class="head"><b>نافذة التقرير اليومي</b><i></i></div>
         <div class="winBox"><div class="winTime">من 6:00 مساءً إلى 6:00 صباحاً</div><div id="winState" class="note"></div></div>
       </div>
@@ -516,6 +511,7 @@ function dbSave(d){localStorage.setItem(DB_KEY,JSON.stringify(d))}
 function hash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(36)}
 function show(id){
   paintAcct(); paintNet();
+  if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
   ['sLogin','sSetup','sRep'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
@@ -534,7 +530,7 @@ function goPg(id){
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
   if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
   if(id==='pgItems'){ renderAdmTeam(); if(!isAdmin()) renderSup(); }
-  if(id==='pgHome'){ fillDashFilters(); updateWin(); loadAnn(); if(!window._locTried){ window._locTried=true; whereAmI() } if(!$('dMonth').value){ $('dMonth').value=today().slice(0,7); $('dUpTo').value=today(); } renderDashSafe(); }
+  if(id==='pgHome'){ fillDashFilters(); updateWin(); loadAnn();  if(!$('dMonth').value){ $('dMonth').value=today().slice(0,7); $('dUpTo').value=today(); } renderDashSafe(); }
   if(id==='pgInvites'){ renderInvites(); }
   if(id==='pgStock'){ fillStockReps(); }
   if(id==='pgReports'){ if(!$('rptMonth').value) $('rptMonth').value=today().slice(0,7); if(!$('rptUpTo').value) $('rptUpTo').value=today(); wrapBusy('جاري تجميع التقارير...',()=>renderReportTables()); }
@@ -1688,15 +1684,12 @@ async function categoryExport(){
   XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
 
-/* ===== المرحلة 49: معرفة مكان المستخدم ===== */
-function whereAmI(){
-  if(!navigator.geolocation){ say('الموقع غير متوفر على هذا الجهاز'); return }
-  $('locTxt').textContent='جاري تحديد الموقع...';
+/* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
+function silentLocate(){
+  if(!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(p=>{
-    const la=p.coords.latitude.toFixed(5), lo=p.coords.longitude.toFixed(5);
-    $('locTxt').textContent='خط العرض '+la+' · خط الطول '+lo+' (دقة نحو '+Math.round(p.coords.accuracy)+' م)';
-    const a=$('locLink'); a.href='https://maps.google.com/?q='+la+','+lo; a.textContent='فتح الموقع في الخرائط'; a.style.display='block';
-  },e=>{ $('locTxt').textContent='تعذر تحديد الموقع: فعّل إذن الموقع للتطبيق'; },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+    window._lastPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,t:Date.now()};
+  },()=>{},{enableHighAccuracy:false,timeout:15000,maximumAge:300000});
 }
 
 /* ===== المرحلة 50: صور في الإعلانات ===== */
