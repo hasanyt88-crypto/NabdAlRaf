@@ -1628,8 +1628,18 @@ async function dailyReportExport(){
 }
 
 /* ===== المرحلة 41: شريط الحالة (الحساب، الاتصال، المزامنة) ===== */
-function paintNet(){ const p=document.getElementById('netPill'); if(!p) return; const on=navigator.onLine; p.classList.toggle('on',on); p.classList.toggle('off',!on); p.textContent=on?'متصل':'غير متصل' }
-window.addEventListener('online',paintNet); window.addEventListener('offline',paintNet);
+function setNetPill(on){ const p=document.getElementById('netPill'); if(!p) return; p.classList.toggle('on',on); p.classList.toggle('off',!on); p.textContent=on?'متصل':'غير متصل' }
+async function checkNet(){
+  if(!navigator.onLine){ setNetPill(false); return false }
+  const url=(typeof SVC==='function'&&SVC())||'https://www.gstatic.com/generate_204';
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),5000);
+  try{ await fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',signal:ctl.signal}); setNetPill(true); return true }
+  catch(e){ setNetPill(false); return false }
+  finally{ clearTimeout(to) }
+}
+function paintNet(){ checkNet() }
+window.addEventListener('online',paintNet); window.addEventListener('offline',()=>setNetPill(false));
+setInterval(()=>{ checkNet() },30000);
 function paintAcct(){ const se=curSess(); const n=document.getElementById('supName'), r=document.getElementById('roleTxt'); if(!n||!r) return; n.textContent=se.name||'نبض رف'; const roles={admin:'حساب الإدارة',sup:'مشرف مبيعات',rep:'مندوب',view:'حساب اطلاع'}; r.textContent=roles[se.role]||'' }
 function syncNow(){
   if(!navigator.onLine){ say('لا يوجد اتصال بالإنترنت'); return }
