@@ -482,7 +482,7 @@ body{font-size:15px}
         <div class="field"><input id="admKeyIn" type="password" placeholder="رمز الإدارة للخدمة" dir="ltr" style="text-align:left"></div>
         <button class="btn orange" onclick="saveUrl()">حفظ الإعداد</button>
         <div class="head" style="margin-top:14px"><b>ملف الرفع</b><i></i></div>
-        <input id="xl" type="file" accept=".xlsx,.xls" style="width:100%;margin:8px 0">
+        <input id="xl" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/octet-stream" style="width:100%;margin:8px 0" onchange="captureXl()">
         <button class="btn blue" onclick="readFileSafe()">قراءة الملف</button>
         <div id="pubInfo" class="note"></div>
         <div id="pubList"></div>
@@ -622,7 +622,8 @@ let BUILT=null;
 async function readFile(){
   const f=$('xl').files[0]; if(!f){say('اختر ملف الرفع');return}
   if(typeof XLSX==='undefined'){say('مكتبة Excel غير موجودة في التطبيق');return}
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  const buf=window._xlBuf||await readBlob(f);
+  const wb=XLSX.read(buf,{type:'array'});
   const find=(...keys)=>wb.SheetNames.find(n=>keys.some(k=>nrm(n).includes(nrm(k))));
   const sEmp=find('بيانات الموظفين','موظف'), sProd=find('المنتج','منتج','أصناف','اصناف'), sTgt=find('الاهداف','أهداف','اهداف');
   if(!sEmp&&!sProd){say('الملف لا يحتوي ورقة الموظفين أو المنتج');return}
@@ -1539,7 +1540,7 @@ window.addEventListener('unhandledrejection',e=>{ _busyDepth=0; hideBusy(); say(
 const tick=()=>new Promise(r=>setTimeout(r,30));
 function dbSave(d){ try{ localStorage.setItem(DB_KEY,JSON.stringify(d)) }catch(e){ console.error('storage',e); say('مساحة التخزين على الجهاز ممتلئة، احذف بيانات قديمة') } }
 async function readFileSafe(){
-  const f=$('xl').files[0]; if(!f){ say('اختر ملف الرفع أولاً'); return }
+  const f=$('xl').files[0]; if(!f&&!window._xlBuf){ say('اختر ملف الرفع أولاً'); return }
   if(typeof XLSX==='undefined'){ say('مكتبة Excel غير موجودة في التطبيق'); return }
   showBusy('جاري قراءة الملف... (انقر للإخفاء)');
   try{
@@ -1788,6 +1789,25 @@ async function loadTeamMsgs(){
   const se=curSess(); if(se.role!=='rep') return;
   let arr=[]; try{ arr=(await kvGet(se.token,'tm_'+up(se.code)))||[] }catch(e){ arr=[] }
   $('teamMsgs').innerHTML=arr.length?arr.map(m=>`<div class="annItem"><b>${esc(m.title)}</b><p>${esc(m.text||'')}</p><small>${esc(m.by||'المشرف')} · ${new Date(m.at).toLocaleString('ar-EG')}</small></div>`).join(''):'<div class="emptyBox">لا توجد رسائل</div>';
+}
+
+/* ===== المرحلة 56: قراءة ملف الرفع فور اختياره (يمنع فقدان الملف على الهاتف) ===== */
+window._xlBuf=null; window._xlName='';
+function readBlob(f){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result);
+    r.onerror=()=>rej(new Error('تعذر قراءة الملف، انسخه إلى التنزيلات ثم اخترِه من جديد'));
+    r.readAsArrayBuffer(f);
+  });
+}
+async function captureXl(){
+  const f=$('xl').files[0]; window._xlBuf=null; window._xlName='';
+  if(!f) return;
+  try{
+    window._xlBuf=await readBlob(f); window._xlName=f.name||'ملف';
+    say('تم اختيار الملف: '+window._xlName+'، اضغط قراءة الملف');
+  }catch(e){ say(e.message||'تعذر اختيار الملف') }
 }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
