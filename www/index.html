@@ -951,15 +951,19 @@ async function fillYearGrowth(mon,upTo,tok,curV){
     const y=mon.slice(0,4), mNum=+mon.slice(5,7);
     const months=Array.from({length:mNum},(_,k)=>y+'-'+String(k+1).padStart(2,'0'));
     const pm=prevMonth(mon);
-    const [yearParts,prev]=await Promise.all([
-      pool(months,3,async mm=>{ const d=await collectMonth(mm, mm===mon?upTo:lastDayOf(mm)); return aggOut(d.out,d.items) }),
-      collectMonth(pm,lastDayOf(pm)).then(pd=>aggOut(pd.out,pd.items))
+    const [yearParts,prev,tgtSrc]=await Promise.all([
+      pool(months,3,async mm=>{ const d=await collectMonth(mm, mm===mon?upTo:lastDayOf(mm)); return {a:aggOut(d.out,d.items),t:d.targets||[],items:d.items,reps:d.reps} }),
+      collectMonth(pm,lastDayOf(pm)).then(pd=>aggOut(pd.out,pd.items)),
+      Promise.resolve(null)
     ]);
     if(tok!==window._dashTok) return;
-    let annC=0, annT=0; yearParts.forEach(a=>{ annC+=a.net; annT+=a.t });
+    let annC=0, annT=0; yearParts.forEach(x=>{ annC+=x.a.net; annT+=x.a.t });
+    // هدف السنة حتى الشهر المختار (مجموع أهداف الأشهر المنقضية)
+    let annTq=0; const seen=new Set(); const last=yearParts[yearParts.length-1]||{t:[],reps:[],items:[]};
+    (last.t||[]).forEach(t=>{ if(!months.includes(t.month)) return; const key=t.month+'|'+up(t.rep)+'|'+up(t.icode); if(seen.has(key)) return; seen.add(key); annTq+=(+t.qty||0) });
     const growth=prev.v?(Math.round((curV-prev.v)/prev.v*1000)/10)+'%':'-';
     const cards=document.querySelectorAll('#dCards .kc');
-    if(cards[0]){ cards[0].querySelector('.v').textContent=fmt(annC)+' كرتون'; cards[0].querySelector('.s').textContent=annT.toFixed(2)+' طن' }
+    if(cards[0]){ cards[0].querySelector('.v').textContent=annTq?(Math.round(annC/annTq*1000)/10)+'%':'-'; cards[0].querySelector('.s').textContent=fmt(annC)+' من '+fmt(annTq)+' كرتون' }
     if(cards[10]){ cards[10].querySelector('.v').textContent=growth }
   }catch(e){}
 }
@@ -1453,8 +1457,8 @@ async function renderDash(){
   const f=n=>addC(Math.round(n));
   const cards=[
     ['المحقق السنوي التراكمي', annC==null?'...':f(annC)+' كرتون', annT==null?'جاري الحساب':annT.toFixed(2)+' طن'],
-    ['المحقق الشهري التراكمي', f(cur.net)+' كرتون', cur.t.toFixed(2)+' طن · '+f(cur.v)+' قيمة'],
-    ['المحقق اليومي', f(day.net)+' كرتون', 'يوم '+upTo],
+    ['المحقق الشهري التراكمي', pct(cur.net,tq), f(cur.net)+' من '+f(tq)+' كرتون'],
+    ['المحقق اليومي', pct(day.net, tq/(new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate())), f(day.net)+' كرتون · يوم '+upTo],
     ['محققات التجزئة (شهر)', pct(retail.net,tqR), f(retail.net)+' من '+f(tqR)+' كرتون'],
     ['محققات السوبرات (شهر)', pct(superM.net,tqS), f(superM.net)+' من '+f(tqS)+' كرتون'],
     ['المرتجعات / المبيعات', pct(cur.r,cur.c), 'شهري'],
@@ -1471,6 +1475,7 @@ async function renderDash(){
   $('dCards').innerHTML=cards.map(c=>`<div class="kc"><span class="kIco">${ic(iconFor(c[0]),26)}</span><div class="kTxt"><div class="v">${esc(String(c[1]))}</div><div class="t">${esc(c[0])}</div><div class="s">${esc(String(c[2]))}</div></div></div>`).join('');
   $('dNote').textContent='المؤشرات محسوبة من التقارير المعتمدة والمرسلة حتى '+upTo+'.';
   renderCharts(data,mon,upTo);
+  window._lastCurV=cur.v; window._lastMU=[mon,upTo,(window._dashTok=(window._dashTok||0)+1)];
 }
 
 /* ===== المرحلة 34: الأداء والمرونة ومعالجة التعليق ===== */
