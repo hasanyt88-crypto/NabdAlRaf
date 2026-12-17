@@ -313,6 +313,7 @@ body{font-size:15px}
     <div class="field"><input id="uName" placeholder="اسم المستخدم" autocomplete="username"></div>
     <div class="field"><input id="uPass" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
     <button class="btn green" onclick="doLogin()">دخول</button>
+    <button class="btn ghost" onclick="openDiag()">اختبار الاتصال</button>
     <div class="note">استخدم بيانات الدخول التي أرسلتها لك الإدارة</div>
   </div>
 
@@ -1818,6 +1819,31 @@ async function captureXl(){
     window._xlBuf=await readBlob(f); window._xlName=f.name||'ملف';
     say('تم اختيار الملف: '+window._xlName+'، اضغط قراءة الملف');
   }catch(e){ say(e.message||'تعذر اختيار الملف') }
+}
+
+/* ===== المرحلة 58: نافذة اختبار الاتصال (عرض الرد ونسخه) ===== */
+async function openDiag(){
+  const code=up($('uName').value), pass=String($('uPass').value||'').trim();
+  const token=code+'.'+pass;
+  const url=SVC()||'(لم يُحفظ الرابط بعد)';
+  let out='';
+  try{
+    const r=await fetch(SVC(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,op:'get',key:'to_'+code})});
+    const t=await r.text();
+    out='الحالة: '+r.status+'\nالرد:\n'+t.slice(0,4000);
+  }catch(e){
+    out='فشل الاتصال بالخدمة:\n'+(e.message||e)+'\nالرابط: '+url;
+  }
+  const box=document.createElement('div');
+  box.id='diagBox';
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML='<div style="background:#fff;border-radius:18px;padding:14px;max-width:100%;width:100%;direction:rtl"><b style="color:#0b2a6b">نتيجة اختبار الاتصال</b><textarea id="diagTxt" readonly style="width:100%;height:240px;margin-top:8px;font-family:monospace;font-size:12px;direction:ltr;text-align:left"></textarea><button class="btn blue" onclick="copyDiag()">نسخ النتيجة</button><button class="btn ghost" onclick="document.getElementById(\'diagBox\').remove()">إغلاق</button></div>';
+  document.body.appendChild(box);
+  document.getElementById('diagTxt').value=out;
+}
+function copyDiag(){
+  const t=document.getElementById('diagTxt'); t.select();
+  try{ navigator.clipboard?navigator.clipboard.writeText(t.value):document.execCommand('copy'); say('تم النسخ') }catch(e){ document.execCommand('copy'); say('تم النسخ') }
 }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
