@@ -1828,11 +1828,10 @@ async function openDiag(){
   const url=SVC()||'(لم يُحفظ الرابط بعد)';
   let out='';
   try{
-    const r=await fetch(SVC(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,op:'get',key:'to_'+code})});
-    const t=await r.text();
-    out='الحالة: '+r.status+'\nالرد:\n'+t.slice(0,4000);
+    const t=await kvCall(token,{op:'get',key:'to_'+code});
+    out='الحالة: 200\nالرد:\n'+String(t).slice(0,4000);
   }catch(e){
-    out='فشل الاتصال بالخدمة:\n'+(e.message||e)+'\nالرابط: '+url;
+    out='فشل الاتصال أو رفض الرمز:\n'+(e.message||e)+'\nالرابط المستخدم: '+url;
   }
   const box=document.createElement('div');
   box.id='diagBox';
