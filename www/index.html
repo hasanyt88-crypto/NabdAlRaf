@@ -659,8 +659,8 @@ async function readFile(){
   const d=db(); const keep=d.supKeys||{};
   const sups=[...new Set(reps.map(r=>nrm(r.sup)))].map(k=>{
     const label=reps.find(r=>nrm(r.sup)===k).sup;
-    const old=keep[k]; const code=old?old.code:'S-'+Math.random().toString(36).slice(2,7).toUpperCase();
-    const secret=old?old.secret:Math.random().toString(36).slice(2,10);
+    const old=keep[k]; const sg=stableSup(k); const code=old?old.code:sg.code;
+    const secret=old?old.secret:sg.secret;
     keep[k]={code,secret,label};
     return {key:k,label,code,secret,reps:reps.filter(r=>nrm(r.sup)===k)};
   });
@@ -728,7 +728,7 @@ async function syncSup(){
 /* ===== المرحلة 3: التقرير اليومي (مندوب / مشرف) ===== */
 const today=()=>new Date().toISOString().slice(0,10);
 function curSess(){return db().session||{}}
-function ensureRepKeys(d,reps){d.repKeys=d.repKeys||{};reps.forEach(r=>{const k=up(r.code); if(!d.repKeys[k]){d.repKeys[k]={code:k,secret:Math.random().toString(36).slice(2,10)}}})}
+function ensureRepKeys(d,reps){d.repKeys=d.repKeys||{};reps.forEach(r=>{const k=up(r.code); if(!d.repKeys[k]){d.repKeys[k]={code:k,secret:stableRepSecret(k)}}})}
 function rkey(repCode,date){return 'r_'+up(repCode)+'_'+date}
 function akey(repCode,date){return 'a_'+date+'_'+up(repCode)}
 function itemsFromSnap(){const d=db();return (d.snap&&d.snap.items)||[]}
@@ -1104,8 +1104,8 @@ function rebuildBuilt(m){
   const d=db(); const keep=d.supKeys||{};
   const names={}; m.reps.forEach(r=>{ if(r.sup) names[nrm(r.sup)]=r.sup }); (m.supNames||[]).forEach(x=>{ if(x.name) names[nrm(x.name)]=x.name });
   const sups=Object.keys(names).map(k=>{
-    const label=names[k]; const old=keep[k]; const code=old?old.code:'S-'+Math.random().toString(36).slice(2,7).toUpperCase();
-    const secret=old?old.secret:Math.random().toString(36).slice(2,10);
+    const label=names[k]; const old=keep[k]; const sg=stableSup(k); const code=old?old.code:sg.code;
+    const secret=old?old.secret:sg.secret;
     keep[k]={code,secret,label};
     return {key:k,label,code,secret,reps:m.reps.filter(r=>nrm(r.sup)===k)};
   });
@@ -1872,6 +1872,12 @@ function saveLoginUrl(){
   say('تم حفظ الرابط');
 }
 function fillLoginUrl(){ const el=$('loginUrl'); if(el && !el.value){ el.value=SVC()||'' } }
+
+/* ===== المرحلة 63: رموز ثابتة لا تتغير مع كل نشر (مشتقة من اسم المشرف ومفتاح الإدارة المحفوظ) ===== */
+function stableHash(str){ let h1=0x811c9dc5, h2=0x9e3779b9; for(const ch of String(str)){ const c=ch.codePointAt(0); h1^=c; h1=Math.imul(h1,0x01000193)>>>0; h2^=c; h2=Math.imul(h2,0x85ebca6b)>>>0 } return [h1,h2] }
+function b36(n,len){ let s=n.toString(36); while(s.length<len) s='0'+s; return s.slice(-len) }
+function stableSup(name){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|S|'+name); return {code:'S-'+b36(a,5).toUpperCase(), secret:b36(b,8)} }
+function stableRepSecret(code){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|R|'+code); return b36(a,8) }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
 _safe(updateWin,'updateWin');
