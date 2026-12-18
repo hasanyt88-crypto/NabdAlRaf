@@ -590,7 +590,8 @@ async function supLogin(n,p){
 function saveUrl(){
   const u=$('urlIn').value.trim(); const dk=($('admKeyIn')||{}).value; if(dk){const dd=db(); dd.adminKey=dk.trim(); dbSave(dd)}
   if(u && !/^https:\/\//.test(u)){ say('الرابط يجب أن يبدأ بـ https://'); return }
-  const d=db(); d.url=u; dbSave(d); say('تم حفظ الإعداد');
+  try{ localStorage.setItem('nr_svc_url',u) }catch(e){}
+  const d=db(); d.url=u; dbSave(d); say(u?'تم حفظ الإعداد':'تم مسح الرابط');
 }
 function logout(){
   const d=db(); delete d.session; dbSave(d); $('uName').value=''; $('uPass').value=''; init();
@@ -605,7 +606,7 @@ function logout(){
 })();
 
 /* ===== المرحلة 2: قراءة الملف والنشر والمزامنة ===== */
-const SVC=()=>{const d=db();return d.url||''};
+const SVC=()=>{ let u=''; try{ u=localStorage.getItem('nr_svc_url')||'' }catch(e){} return (db().url||u||'').trim() };
 async function kvCall(token,body){
   const url=SVC(); if(!url) throw new Error('احفظ رابط الخدمة في الإعداد أولاً');
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token},body))});
