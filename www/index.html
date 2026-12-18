@@ -592,7 +592,7 @@ async function supLogin(n,p){
     if(!data){ // قد يكون المندوب: التحقق من الرمز بقراءة مفتاح تقريره
       let ok=true;
       try{ await kvCall(token,{op:'get',key:'r_'+code+'_'+today()}) }catch(e){ ok=false }
-      if(!ok){ if(await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
+      if(!ok){ if(code.startsWith('V-') && await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
       const d0=db(); const rk=((d0.snap||{}).reps||[]).find(x=>x.code===code);
       if(!d0.repKeys){}
       const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d); clearLoginFields();
@@ -1514,7 +1514,7 @@ async function kvCall(token,body){
 }
 async function kvGet(token,key){
   const ck=token+'|'+key; const hit=_kvc.get(ck); if(hit&&Date.now()-hit.t<60000) return hit.v;
-  const t=await kvCall(token,{op:'get',key}); let v=null; if(t){ try{ v=JSON.parse(t) }catch(e){ v=null } }
+  const t=await kvCall(token,{op:'get',key}); let v=null; if(t){ v=parseReply(t) }
   _kvc.set(ck,{t:Date.now(),v}); return v;
 }
 async function kvPut(token,key,obj){ const r=await kvCall(token,{op:'put',key,value:JSON.stringify(obj)}); _kvc.delete(token+'|'+key); return r }
@@ -1878,6 +1878,16 @@ function stableHash(str){ let h1=0x811c9dc5, h2=0x9e3779b9; for(const ch of Stri
 function b36(n,len){ let s=n.toString(36); while(s.length<len) s='0'+s; return s.slice(-len) }
 function stableSup(name){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|S|'+name); return {code:'S-'+b36(a,5).toUpperCase(), secret:b36(b,8)} }
 function stableRepSecret(code){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|R|'+code); return b36(a,8) }
+
+/* ===== المرحلة 65: تنظيف الرد من BOM والتشخيص عند فشل قراءته ===== */
+function parseReply(t){
+  const clean=String(t==null?'':t).replace(/^\uFEFF/,'').trim();
+  if(!clean) return null;
+  try{ return JSON.parse(clean) }catch(e){
+    const e2=new Error('الرد ليس JSON: '+clean.slice(0,60).replace(/\s+/g,' '));
+    e2.reply=clean.slice(0,60); throw e2;
+  }
+}
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
 _safe(updateWin,'updateWin');
