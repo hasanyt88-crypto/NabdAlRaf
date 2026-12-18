@@ -553,8 +553,21 @@ function createAdmin(){
   const d=db(); d.admin={name:n,hash:hash(p)}; d.session={role:'admin',name:n}; dbSave(d);
   say('تم إنشاء حساب الإدارة'); init();
 }
+function parseInvite(t){
+  const T=String(t);
+  const code=(T.match(/رمز الدخول\s*[:：]\s*([A-Za-z0-9_\-.]+)/)||[])[1]||'';
+  const sec=(T.match(/كلمة السر\s*[:：]\s*([A-Za-z0-9_\-.]+)/)||[])[1]||'';
+  const url=(T.match(/https:\/\/[^\s]+/)||[])[0]||'';
+  return code&&sec?{code,sec,url}:null;
+}
+function clearLoginFields(){ try{ $('uName').value=''; $('uPass').value='' }catch(e){} }
 function doLogin(){
-  const n=$('uName').value.trim(), p=$('uPass').value;
+  let n=$('uName').value.trim(), p=$('uPass').value;
+  const inv=parseInvite(n+'\n'+p);
+  if(inv){
+    n=inv.code; p=inv.sec; $('uName').value=n; $('uPass').value=p;
+    if(inv.url && /^https:\/\//.test(inv.url)){ try{ localStorage.setItem('nr_svc_url',inv.url); const dd=db(); dd.url=inv.url; dbSave(dd) }catch(e){} }
+  }
   if(!n||!p){ say('أدخل الاسم وكلمة المرور'); return }
   const d=db();
   if(d.admin && n===d.admin.name && hash(p)===d.admin.hash){
@@ -580,10 +593,10 @@ async function supLogin(n,p){
       if(!ok){ if(await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
       const d0=db(); const rk=((d0.snap||{}).reps||[]).find(x=>x.code===code);
       if(!d0.repKeys){}
-      const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d);
+      const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d); clearLoginFields();
       $('repName').textContent=d.session.name; show('sRep'); openRep(); return;
     }
-    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d); $('supDate').value=today();
+    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d); clearLoginFields(); $('supDate').value=today();
     $('supName').textContent=d.session.name; show('sSup'); applySup(data); $('supDate').value=today(); renderSupReps(); $('rptMonth').value=today().slice(0,7); $('rptUpTo').value=today();
   }catch(e){say(e.message)}
 }
@@ -869,7 +882,7 @@ function adminData(){ // بيانات الإدارة من آخر قراءة لل
 function renderInvites(){
   if(!isAdmin()){ $('invList').innerHTML='<div class="note">هذه الصفحة للإدارة فقط</div>'; $('viewList').innerHTML=''; return }
   const d=db(); const a=adminData(); const sk=(BUILT&&BUILT.sups&&BUILT.sups.length)?BUILT.sups.map(x=>({label:x.label,code:x.code,secret:x.secret})):Object.values(d.supKeys||{});
-  const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}`;
+  const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}${SVC()?`\nرابط الخدمة: ${SVC()}`:''}`;
   window.__invTexts=[];
   let h=sk.map(x=>{ window.__invTexts.push(msgTxt(x.label,x.code,x.secret)); return `<div class="row"><div><b>${esc(x.label)}</b><div class="m">مشرف</div></div><div class="m" dir="ltr">${esc(x.code)}<br>${esc(x.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>`}).join('');
   const rk=Object.values(d.repKeys||{});
