@@ -315,6 +315,8 @@ body{font-size:15px}
     <button class="btn green" onclick="doLogin()">دخول</button>
     <button class="btn ghost" onclick="openDiag()">اختبار الاتصال</button>
     <div class="note">استخدم بيانات الدخول التي أرسلتها لك الإدارة</div>
+    <div class="field" style="margin-top:16px"><input id="loginUrl" placeholder="رابط الخدمة (https://...)" dir="ltr" style="text-align:left;font-size:14px"></div>
+    <button class="btn blue" onclick="saveLoginUrl()">حفظ الرابط</button>
   </div>
 
   <!-- إنشاء حساب الإدارة (مرة واحدة) -->
@@ -511,7 +513,7 @@ function dbSave(d){localStorage.setItem(DB_KEY,JSON.stringify(d))}
 /* بصمة بسيطة لكلمة السر (بدون أي اتصال) */
 function hash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(36)}
 function show(id){
-  paintAcct(); paintNet();
+  paintAcct(); paintNet(); if(id==='sLogin') fillLoginUrl();
   if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
@@ -1858,6 +1860,18 @@ function copyDiag(){
   const t=document.getElementById('diagTxt'); t.select();
   try{ navigator.clipboard?navigator.clipboard.writeText(t.value):document.execCommand('copy'); say('تم النسخ') }catch(e){ document.execCommand('copy'); say('تم النسخ') }
 }
+
+/* ===== المرحلة 62: حقل الرابط أسفل شاشة الدخول ===== */
+function saveLoginUrl(){
+  const u=String(($('loginUrl')||{}).value||'').trim();
+  if(!u){ say('أدخل رابط الخدمة أولاً'); return }
+  if(!/^https:\/\//.test(u)){ say('الرابط يجب أن يبدأ بـ https://'); return }
+  try{ localStorage.setItem('nr_svc_url',u) }catch(e){}
+  const d=db(); d.url=u; dbSave(d);
+  if($('urlIn')) $('urlIn').value=u;
+  say('تم حفظ الرابط');
+}
+function fillLoginUrl(){ const el=$('loginUrl'); if(el && !el.value){ el.value=SVC()||'' } }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
 _safe(updateWin,'updateWin');
