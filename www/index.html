@@ -439,12 +439,7 @@ body{font-size:15px}
         <div id="invList"></div>
         <button class="btn green" onclick="shareAllInv()">مشاركة الكل</button>
       </div>
-      <div class="card"><div class="head"><b>حسابات الاطلاع فقط</b><i></i></div>
-        <div class="note">مدير مبيعات أو قناة أو قطاع: يرى الداشبورد والتقارير فقط، ولا يكتب شيئاً.</div>
-        <div class="aBox"><input id="vName" placeholder="الاسم"><select id="vRole"><option value="مدير مبيعات">مدير مبيعات</option><option value="قناة">قناة</option><option value="قطاع">قطاع</option></select><button class="btn blue" onclick="createView()">إنشاء دعوة اطلاع</button></div>
-        <div id="viewList"></div>
-        <div class="note">بعد الإنشاء انشر من الإعدادات حتى يعمل الحساب.</div>
-      </div>
+      <div id="viewList" style="display:none"></div>
     </section>
 
     <section id="pgStock" class="pg hide">
@@ -458,6 +453,7 @@ body{font-size:15px}
       </div>
       <div class="card"><div class="head"><b>ملخص الشهر</b><i></i></div>
         <div id="stSum" class="note">اختر المندوب والشهر</div>
+        <button class="btn blue" style="margin-top:8px" onclick="stockExport()">تصدير المخزون والمديونية (Excel)</button>
       </div>
     </section>
 
@@ -529,6 +525,8 @@ function show(id){
 }
 function paintNav(){ const bl=document.getElementById('bLogo'); const sl=(document.querySelector('#brand img')||{}).src; if(bl&&sl) bl.src=sl; document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const k=el.textContent.match(/__NAV__(\w+)__/); el.innerHTML=k?ic(k[1],20):''; }); }
 function goPg(id){
+  const _invBtn=document.querySelector('#bottomNav button[data-pg="pgInvites"]'); if(_invBtn) _invBtn.style.display=isAdmin()?'':'none';
+  if(id==='pgInvites'&&!isAdmin()) id='pgHome';
   document.querySelectorAll('.pg').forEach(x=>x.classList.toggle('hide',x.id!==id));
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
   if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
@@ -665,6 +663,15 @@ async function readFile(){
     return {key:k,label,code,secret,reps:reps.filter(r=>nrm(r.sup)===k)};
   });
   d.supKeys=keep; dbSave(d);
+    // هدف الزيارات: ورقة اختيارية (اسم المندوب + عدد الزيارات المطلوبة) ثابتة لكل شهر
+  const sVis=find('الزيارات','زيارات');
+  if(sVis){ sheetRows(sVis).forEach(r=>{
+    const q=Number(pick(r,['عدد الزيارات المطلوبة','عدد الزيارات','الزيارات المطلوبة']))||0;
+    const rc=up(pick(r,['كود المندوب'])); const nm=String(pick(r,['اسم المندوب'])).trim();
+    if(!q) return;
+    const rep=reps.find(x=>(rc&&x.code===rc)||(!rc&&nm&&x.name===nm));
+    if(rep) targets.push({rep:rep.code,icode:'__VISITS__',month:'*',qty:q});
+  }); }
   BUILT={items,reps,sups,targets};
   { const dm=db(); dm.master={items,reps,targets,areas:(dm.master&&dm.master.areas)||[],supNames:(dm.master&&dm.master.supNames)||[]}; dbSave(dm); }
   renderBuilt();
@@ -1076,7 +1083,7 @@ async function saveDaily(){
   Object.values(map).forEach(x=>{ if(x.c||x.r) items.push(x) });
   // ادمج مع أصناف الأقسام الأخرى المحفوظة مسبقاً
   const prev=(DOUT.__map)||{}; Object.keys(prev).forEach(k=>{ if(!map[k]&&prev[k]&&(prev[k].c||prev[k].r)){ if(!items.find(x=>x.icode===k)) items.push({icode:k,c:prev[k].c||0,r:prev[k].r||0}) } });
-  const obj={rep:up(rep),date,items,visits:+$('dVis').value||0,collection:+$('dCol').value||0,outlets:DOUT.outlets||[],maker:$('dMaker').value,status:'approved',by:dailyName(),editedBy:dailyName(),updatedAt:new Date().toISOString()};
+  const obj=await enrichReport({rep:up(rep),date,items,visits:+$('dVis').value||0,collection:+$('dCol').value||0,outlets:DOUT.outlets||[],maker:$('dMaker').value,status:'approved',by:dailyName(),editedBy:dailyName(),updatedAt:new Date().toISOString()});
   try{
     await kvPut(dailyToken(),rkey(rep,date),obj);
     await kvPut(dailyToken(),akey(rep,date),obj);
@@ -1717,6 +1724,29 @@ async function categoryExport(){
   XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
 
+
+/* ===== المرحلة 68: تصدير المخزون والمديونية لنهاية الشهر ===== */
+async function stockExport(){
+  const rep=$('stRep').value, mon=$('stMonth').value||today().slice(0,7);
+  if(!rep){ say('اختر المندوب أولاً'); return }
+  const repName=($('stRep').selectedOptions[0]||{}).text||rep;
+  const rows=[...document.querySelectorAll('#stRows tbody tr')].map(tr=>{
+    const td=tr.querySelectorAll('td');
+    const val=i=>{ const inp=td[i]&&td[i].querySelector('input'); return inp?(+inp.value||0):0 };
+    return [td[0]?td[0].textContent.trim():'', val(1), val(2), val(3), td[4]?(+td[4].textContent||0):0];
+  });
+  if(!rows.length){ say('لا توجد بيانات للتصدير'); return }
+  const head=[['المندوب',repName],['الشهر',mon],['المديونية المدورة (أول الشهر)',$('stDebt').value||0],[],['الصنف','أول (كرتون)','سحب (كرتون)','آخر (كرتون)','الصافي من المبيعات المعتمدة']];
+  const tot=rows.reduce((a,r)=>[a[0]+r[1],a[1]+r[2],a[2]+r[3],a[3]+r[4]],[0,0,0,0]);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(head.concat(rows,[['الإجمالي'].concat(tot)])),'المخزون والمديونية');
+  const name='مخزون_ومديونية_'+repName+'_'+mon+'.xlsx';
+  const bin=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const file=new File([bin],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); say('تمت المشاركة'); return } }catch(e){}
+  XLSX.writeFile(wb,name); say('تم تصدير '+name);
+}
+
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
   if(!navigator.geolocation) return;
@@ -1887,6 +1917,44 @@ function parseReply(t){
     const e2=new Error('الرد ليس JSON: '+clean.slice(0,60).replace(/\s+/g,' '));
     e2.reply=clean.slice(0,60); throw e2;
   }
+}
+
+/* ===== المرحلة 66: تضمين البيانات الجاهزة في التقرير (يُرسل للتدفق مباشرة) ===== */
+async function enrichReport(obj){
+  const reps=isAdmin()?uniq(adminData().reps,x=>up(x.code)):uniq(((db().snap||{}).reps)||[],x=>up(x.code));
+  const items=isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code));
+  const r=reps.find(x=>up(x.code)===obj.rep)||{};
+  obj.repName=r.name||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||''; obj.region=r.region||'';
+  const tg=isAdmin()?((BUILT&&BUILT.targets)||[]):(((db().snap||{}).targets)||[]);
+  const month=String(obj.date||'').slice(0,7);
+  obj.key=akey(obj.rep,obj.date);
+  obj.visitTarget=tg.filter(t=>t.rep===obj.rep&&t.icode==='__VISITS__').reduce((a,t)=>a+(+t.qty||0),0);
+  obj.items=(obj.items||[]).map(x=>{
+    const it=items.find(i=>up(i.code)===up(x.icode))||{};
+    const w=+it.weight||0, pr=priceOf(it,r);
+    const tq=tgtQty({targets:tg},{code:obj.rep},up(x.icode),month);
+    return Object.assign({},x,{name:it.name||'',category:it.cat||'',weight:w,priceNorth:+it.pn||0,priceSouth:+it.ps||0,
+      targetQty:tq,targetTons:tq*w,targetValue:tq*pr,returnTons:(+x.r||0)*w,
+      salesTons:((+x.c||0)-(+x.r||0))*w, salesValue:((+x.c||0)-(+x.r||0))*pr, returnValue:(+x.r||0)*pr});
+  });
+  // هدف التحصيل = المديونية المدورة (أول الشهر) + صافي مبيعات الشهر حتى هذا التقرير (بالقيمة)
+  try{
+    const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+    const stRec=await kvGet(sess.token,stKey(obj.rep,month)).catch(()=>null);
+    obj.debtCarried=+((stRec&&stRec.debt)||0);
+    let net=0;
+    const dim=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
+    for(let d=1; d<=dim; d++){
+      const ds=month+'-'+String(d).padStart(2,'0');
+      if(ds>=obj.date) break;
+      const e=await kvGet(sess.token,rkey(obj.rep,ds)).catch(()=>null);
+      if(e&&e.status){ (e.items||[]).forEach(y=>{ const it=items.find(i=>up(i.code)===up(y.icode))||{}; net+=((+y.c||0)-(+y.r||0))*priceOf(it,r) }) }
+    }
+    obj.items.forEach(y=>{ net+=((+y.c||0)-(+y.r||0))*priceOf(items.find(i=>up(i.code)===up(y.icode))||{},r) });
+    obj.netSalesMonth=net;
+    obj.collectionTarget=obj.debtCarried+net;
+  }catch(e){ obj.debtCarried=0; obj.netSalesMonth=0; obj.collectionTarget=0 }
+  return obj;
 }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
