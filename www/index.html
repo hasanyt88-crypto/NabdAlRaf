@@ -315,8 +315,10 @@ body{font-size:15px}
     <button class="btn green" onclick="doLogin()">دخول</button>
     <button class="btn ghost" onclick="openDiag()">اختبار الاتصال</button>
     <div class="note">استخدم بيانات الدخول التي أرسلتها لك الإدارة</div>
+    <div id="linkBox">
     <div class="field" style="margin-top:16px"><input id="loginUrl" placeholder="رابط الخدمة (https://...)" dir="ltr" style="text-align:left;font-size:14px"></div>
     <button class="btn blue" onclick="saveLoginUrl()">حفظ الرابط</button>
+    </div>
   </div>
 
   <!-- إنشاء حساب الإدارة (مرة واحدة) -->
@@ -525,8 +527,9 @@ function show(id){
 }
 function paintNav(){ const bl=document.getElementById('bLogo'); const sl=(document.querySelector('#brand img')||{}).src; if(bl&&sl) bl.src=sl; document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const k=el.textContent.match(/__NAV__(\w+)__/); el.innerHTML=k?ic(k[1],20):''; }); }
 function goPg(id){
-  const _invBtn=document.querySelector('#bottomNav button[data-pg="pgInvites"]'); if(_invBtn) _invBtn.style.display=isAdmin()?'':'none';
-  if(id==='pgInvites'&&!isAdmin()) id='pgHome';
+  const _canInv=isAdmin()||curSess().role==='sup';
+  const _invBtn=document.querySelector('#bottomNav button[data-pg="pgInvites"]'); if(_invBtn) _invBtn.style.display=_canInv?'':'none';
+  if(id==='pgInvites'&&!_canInv) id='pgHome';
   document.querySelectorAll('.pg').forEach(x=>x.classList.toggle('hide',x.id!==id));
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
   if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
@@ -538,7 +541,7 @@ function goPg(id){
 }
 function showLogin(){show('sLogin')}
 function init(){
-  const d=db();
+  const d=db(); setTimeout(()=>{ try{ toggleLinkBox() }catch(e){} },0);
   if(d.session&&d.session.role==='admin'){ $('urlIn').value=d.url||''; $('admKeyIn').value=d.adminKey||''; if(!BUILT&&d.master) rebuildBuilt(d.master); show('sAdmin'); return }
   if(d.session&&d.session.role==='rep'){ $('repName').textContent=d.session.name; show('sRep'); openRep(); return }
   if(d.session&&d.session.role==='view'){ $('supName').textContent=d.session.name; show('sSup'); return }
@@ -644,7 +647,7 @@ async function readFile(){
   if(!sEmp&&!sProd){say('الملف لا يحتوي ورقة الموظفين أو المنتج');return}
   const sheetRows=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):[];
   const items=uniq(sheetRows(sProd).map(r=>({code:up(pick(r,['الكود الصنف','كود المنتج'])),name:String(pick(r,['اسم الصنف','اسم المنتج'])).trim(),cat:String(pick(r,['الفئة'])).trim(),dept:String(pick(r,['القسم'])).trim(),weight:Number(pick(r,['الوزن']))||0,pn:Number(pick(r,['سعر الشمال','السعر شمال']))||0,ps:Number(pick(r,['السعر جنوب']))||0})).filter(x=>x.code),x=>x.code);
-  const reps=uniq(sheetRows(sEmp).map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),region:String(pick(r,['شمال/ جنوب','شمال/جنوب','شمال او جنوب'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim(),bc:up(pick(r,['كود الفرع'])),sc:up(pick(r,['كود التخصص'])),ac:up(pick(r,['كود المنطقة'])),tc:up(pick(r,['كود نوع']))})).filter(x=>x.code&&x.sup),x=>x.code);
+  const reps=uniq(sheetRows(sEmp).map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),region:String(pick(r,['شمال/ جنوب','شمال/جنوب','شمال او جنوب'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim(),dept:String(pick(r,['نوع','القسم'])).trim(),bc:up(pick(r,['كود الفرع'])),sc:up(pick(r,['كود التخصص'])),ac:up(pick(r,['كود المنطقة'])),tc:up(pick(r,['كود نوع']))})).filter(x=>x.code&&x.sup),x=>x.code);
   // الأهداف: كل صف يُطبَّق على المندوبين الذين تطابق أكوادهم (الفرع/التخصص/المنطقة/النوع)
   const tRows=sheetRows(sTgt);
   const targets=[];
@@ -703,7 +706,7 @@ async function publishAll(){
     await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup})),targets:BUILT.targets||[]});
     for(const s of BUILT.sups){
       const rc=new Set(s.reps.map(r=>r.code));
-      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep))});
+      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
     }
     const dk=db(); dk.adminKey=key; dbSave(dk);
     say('تم النشر لـ '+BUILT.sups.length+' مشرف');
@@ -712,7 +715,7 @@ async function publishAll(){
 let SUP=null, TAB='p';
 function setTab(t){TAB=t;renderSup()}
 function applySup(d){
-  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||''};
+  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[]};
   const dd=db(); dd.snap=SUP; dbSave(dd);
   $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length;
   renderSup();
@@ -889,6 +892,13 @@ function adminData(){ // بيانات الإدارة من آخر قراءة لل
   return {reps:(BUILT&&BUILT.reps)||[],items:(BUILT&&BUILT.items)||[],sups:(BUILT&&BUILT.sups)||[]};
 }
 function renderInvites(){
+  if(curSess().role==='sup'){
+    const d=db(); const team=(SUP&&SUP.teamInv)||((d.snap||{}).teamInv)||[]; const svc=SVC();
+    window.__invTexts=[];
+    $('invList').innerHTML=team.length?team.map(x=>{ const t=`تطبيق نبض رف\nالاسم: ${x.name}\nرمز الدخول: ${x.code}\nكلمة السر: ${x.secret}${svc?`\nرابط الخدمة: ${svc}`:''}`; window.__invTexts.push(t); return `<div class="row"><div><b>${esc(x.name)}</b><div class="m">مندوب فريقك</div></div><div class="m" dir="ltr">${esc(x.code)}<br>${esc(x.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>` }).join(''):'<div class="note">لا توجد دعوات لفريقك بعد. انتظر نشر الإدارة.</div>';
+    $('viewList').innerHTML='';
+    return
+  }
   if(!isAdmin()){ $('invList').innerHTML='<div class="note">هذه الصفحة للإدارة فقط</div>'; $('viewList').innerHTML=''; return }
   const d=db(); const a=adminData(); const sk=(BUILT&&BUILT.sups&&BUILT.sups.length)?BUILT.sups.map(x=>({label:x.label,code:x.code,secret:x.secret})):Object.values(d.supKeys||{});
   const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}${SVC()?`\nرابط الخدمة: ${SVC()}`:''}`;
@@ -1899,9 +1909,10 @@ function saveLoginUrl(){
   try{ localStorage.setItem('nr_svc_url',u) }catch(e){}
   const d=db(); d.url=u; dbSave(d);
   if($('urlIn')) $('urlIn').value=u;
-  say('تم حفظ الرابط');
+  toggleLinkBox(); say('تم حفظ الرابط');
 }
 function fillLoginUrl(){ const el=$('loginUrl'); if(el && !el.value){ el.value=SVC()||'' } }
+function toggleLinkBox(){ const b=$('linkBox'); if(b) b.style.display=SVC()?'none':''; }
 
 /* ===== المرحلة 63: رموز ثابتة لا تتغير مع كل نشر (مشتقة من اسم المشرف ومفتاح الإدارة المحفوظ) ===== */
 function stableHash(str){ let h1=0x811c9dc5, h2=0x9e3779b9; for(const ch of String(str)){ const c=ch.codePointAt(0); h1^=c; h1=Math.imul(h1,0x01000193)>>>0; h2^=c; h2=Math.imul(h2,0x85ebca6b)>>>0 } return [h1,h2] }
@@ -1923,8 +1934,9 @@ function parseReply(t){
 async function enrichReport(obj){
   const reps=isAdmin()?uniq(adminData().reps,x=>up(x.code)):uniq(((db().snap||{}).reps)||[],x=>up(x.code));
   const items=isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code));
-  const r=reps.find(x=>up(x.code)===obj.rep)||{};
-  obj.repName=r.name||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||''; obj.region=r.region||'';
+  let r=reps.find(x=>up(x.code)===obj.rep)||{};
+  if(!r.sup||!r.branch||!r.dept){ const mr=((db().master&&db().master.reps)||[]).find(x=>up(x.code)===obj.rep)||{}; r=Object.assign({},mr,r,{sup:r.sup||mr.sup||'',dept:r.dept||mr.dept||'',branch:r.branch||mr.branch||'',region:r.region||mr.region||'',spec:r.spec||mr.spec||'',name:r.name||mr.name||''}); }
+  obj.repName=r.name||''; obj.spec=r.spec||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||''; obj.region=r.region||'';
   const tg=isAdmin()?((BUILT&&BUILT.targets)||[]):(((db().snap||{}).targets)||[]);
   const month=String(obj.date||'').slice(0,7);
   obj.key=akey(obj.rep,obj.date);
