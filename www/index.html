@@ -517,6 +517,8 @@ body{font-size:15px}
         <div class="head"><b>مهمة للمشرفين</b><i></i></div>
         <div class="field"><input id="taskTxt" placeholder="اكتب المهمة للمشرفين"></div>
         <button class="btn blue" onclick="addTask()">إضافة المهمة</button>
+        <div class="head"><b>الشهر</b><i></i></div>
+        <button class="btn red" onclick="startNewMonth()">شهر جديد</button>
         <div id="taskAdmList"></div>
         <button id="pubBtn" class="btn green" onclick="publishAllSafe()">نشر لكل المشرفين</button>
         <div class="note">بعد قراءة ملف الرفع يُرسل التحديث (الفريق والأسعار والأهداف والمناديب الجدد) إلى كل المشرفين.</div>
@@ -545,6 +547,7 @@ function show(id){
   paintAcct(); paintNet(); if(id==='sLogin') fillLoginUrl();
   if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
   if(id==='sSup') setTimeout(()=>{ try{ taskBanner() }catch(e){} },0);
+  if(id==='sSup'||id==='sRep'||id==='sAdmin') setTimeout(()=>{ try{ loadMonthState() }catch(e){} },0);
   if(id==='sAdmin') setTimeout(()=>{ try{ renderAdmTasks() }catch(e){} },0);
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
@@ -574,7 +577,7 @@ function goPg(id){
 }
 function showLogin(){show('sLogin')}
 function init(){
-  const d=db(); setTimeout(()=>{ try{ toggleLinkBox() }catch(e){} },0);
+  const d=db(); setTimeout(()=>{ try{ toggleLinkBox() }catch(e){} },0); setTimeout(()=>{ try{ monthAlert() }catch(e){} },300);
   if(d.session&&d.session.role==='admin'){ $('urlIn').value=d.url||''; $('admKeyIn').value=d.adminKey||''; if(!BUILT&&d.master) rebuildBuilt(d.master); show('sAdmin'); return }
   if(d.session&&d.session.role==='rep'){ $('repName').textContent=d.session.name; show('sRep'); openRep(); return }
   if(d.session&&d.session.role==='view'){ $('supName').textContent=d.session.name; show('sSup'); return }
@@ -791,6 +794,7 @@ async function getReport(repCode,date){try{return await kvGet(null,rkey(repCode,
 /* مندوب: يرسل تقريره (مرة واحدة) */
 async function sendReport(){
   const se=curSess(); const date=$('repDate').value||today();
+  const mc=monthClosedFor(date); if(mc){ say('الشهر '+mc+' مغلق، لا يمكن الرفع فيه'); return }
   const cur=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
   if(cur&&cur.status){say('تم إرسال التقرير ولا يمكن تعديله');return}
   const data=readForm('rp'); data.rep=se.code; data.date=date; data.status='sent'; data.by=se.name; data.updatedAt=new Date().toISOString();
@@ -803,7 +807,7 @@ async function openRep(){ setTimeout(()=>{ try{ showRepTab(1) }catch(e){} },0);
   const se=curSess(); const date=$('repDate').value||today(); $('repDate').value=date;
   const rep=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
   const sent=!!(rep&&rep.status);
-  $('repState').textContent=sent?('حالة التقرير: '+(rep.status==='approved'?'معتمد':'بانتظار المشرف')):'لم يُرسل التقرير بعد';
+  $('repState').textContent=(rep&&rep.status==='deleted')?'حذفه المشرف، عدّل التقرير وأعد رفعه':(sent?('حالة التقرير: '+(rep.status==='approved'?'معتمد':'بانتظار المشرف')):'لم يُرسل التقرير بعد');
   $('repForm').innerHTML=formHtml('rp',se.code,rep,!sent);
   $('repSend').classList.toggle('hide',sent);
 }
@@ -1878,6 +1882,52 @@ function openTasks(list){
   };
 }
 
+
+/* ===== المرحلة 84: حذف تقرير من تطبيق المشرف فقط (لا يغيّر السجل ولا SharePoint) ===== */
+function hiddenSet(date){ const d=db(); d.hid=d.hid||{}; return new Set(d.hid[date]||[]) }
+async function rejectOne(code){
+  const date=_apprDate||today();
+  if(!confirm('حذف هذا التقرير من تطبيقك؟ لن يُعتمد من هذا الجهاز، ولا يتغير في الإدارة أو SharePoint.')) return;
+  const d=db(); d.hid=d.hid||{}; d.hid[date]=[...new Set([...(d.hid[date]||[]),code])]; dbSave(d);
+  say('تم الحذف من التطبيق');
+  await renderApprove(date);
+}
+
+/* ===== المرحلة 85: إغلاق الشهر وفتح شهر جديد ===== */
+function monthKeyOf(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0') }
+function prevMonthKey(mk){ const y=+mk.slice(0,4), m=+mk.slice(5,7); const d=new Date(y,m-2,1); return monthKeyOf(d) }
+function monthClosedFor(date){ const st=(db().monthState)||null; if(!st||!st.closed) return ''; const mk=String(date||today()).slice(0,7); return mk===st.closed?st.closed:'' }
+async function loadMonthState(){
+  try{ const tok=isAdmin()?annToken():(curSess().token||''); if(!tok) return;
+    const v=await kvCall(tok,{op:'get',key:'month'}).catch(()=>null); if(!v) return;
+    const st=JSON.parse(v); const d=db(); d.monthState=st; dbSave(d);
+  }catch(e){}
+  monthAlert();
+}
+function monthAlert(){
+  const b0=$('monthBanner'); if(b0) b0.remove();
+  const day=new Date().getDate(); const cur=monthKeyOf(new Date());
+  const st=db().monthState||{};
+  if(isAdmin()) return;
+  if(day>=1 && day<=3 && st.current!==cur){ /* يظهر في الأيام 1 إلى 3 حتى تفتح الإدارة الشهر الجديد */
+    const b=document.createElement('div'); b.id='monthBanner';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:8500;background:linear-gradient(90deg,#1d4ed8,#2563eb);color:#fff;padding:12px 16px;font-weight:700;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    b.textContent='بداية الشهر: يتم إغلاق الشهر السابق، توقّف عن الرفع حتى تفتح الإدارة الشهر الجديد';
+    document.body.appendChild(b);
+  }
+}
+async function startNewMonth(){
+  if(!isAdmin()){ say('هذا الزر للإدارة فقط'); return }
+  if(!confirm('فتح شهر جديد؟ سيُغلق الشهر الحالي ولن يُقبل فيه أي رفع.')) return;
+  await wrapBusy('جاري فتح الشهر الجديد...', async()=>{
+    const now=new Date(); const cur=monthKeyOf(now); const closed=prevMonthKey(cur);
+    const st={current:cur,closed,at:new Date().toISOString()};
+    await kvCall(annToken(),{op:'put',key:'month',value:JSON.stringify(st)});
+    const d=db(); d.monthState=st; dbSave(d);
+    say('تم فتح الشهر '+cur+' وإغلاق '+closed);
+  });
+}
+
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
   if(!navigator.geolocation) return;
@@ -1923,10 +1973,12 @@ async function renderApprove(date){
   const got=await pool(reps,6,async r=>({r,e:await kvGet(tok,rkey(r.code,date)).catch(()=>null)}));
   const sent=got.filter(x=>x.e&&x.e.status==='sent').length;
   const appr=got.filter(x=>x.e&&x.e.status==='approved').length;
-  const rowsH=got.map(({r,e})=>{
+  const hid=hiddenSet(date);
+  const shown=got.filter(x=>!hid.has(up(x.r.code)));
+  const rowsH=shown.map(({r,e})=>{
     const items=(e&&e.items)||[]; const c=items.reduce((a,y)=>a+(+y.c||0),0), rr=items.reduce((a,y)=>a+(+y.r||0),0);
     const st=!e||!e.status?'لم يُرسل':(e.status==='approved'?'معتمد':'بانتظار الاعتماد');
-    const btn=e&&e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button>`:'';
+    const btn=e&&e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button><button class="btn red aDel" onclick="rejectOne('${esc(r.code)}')">حذف</button>`:'';
     return `<div class="row"><div><b>${esc(r.name)}</b><div class="m">${st} · كرتون ${fmtN(c-rr)} · زيارات ${fmtN(+(e&&e.visits)||0)}</div></div>${btn}</div>`;
   }).join('');
   p.innerHTML=`<div class="note">التاريخ: ${esc(date)} · بانتظار الاعتماد: ${sent} · معتمد: ${appr}</div>
@@ -1950,7 +2002,8 @@ async function approveAll(){
   await wrapBusy('جاري اعتماد التقارير...', async()=>{
     const reps=dailyReps(); const tok=dailyToken(); let n=0;
     const got=await pool(reps,6,async r=>({r,e:await kvGet(tok,rkey(r.code,date)).catch(()=>null)}));
-    for(const {r,e} of got){ if(e&&e.status==='sent'){
+    const hid=hiddenSet(date);
+    for(const {r,e} of got){ if(e&&e.status==='sent'&&!hid.has(up(r.code))){
       const obj=Object.assign({},e,{status:'approved',editedBy:curSess().name||'المشرف',approvedAt:new Date().toISOString()});
       await kvPut(tok,rkey(r.code,date),obj); await kvPut(tok,akey(r.code,date),obj); n++;
     } }
