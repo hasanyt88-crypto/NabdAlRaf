@@ -313,7 +313,12 @@ body{font-size:15px}
     <div class="field"><input id="uName" placeholder="اسم المستخدم" autocomplete="username"></div>
     <div class="field"><input id="uPass" type="password" placeholder="كلمة المرور" autocomplete="current-password"></div>
     <button class="btn green" onclick="doLogin()">دخول</button>
+    <button class="btn ghost" onclick="openDiag()">اختبار الاتصال</button>
     <div class="note">استخدم بيانات الدخول التي أرسلتها لك الإدارة</div>
+    <div id="linkBox">
+    <div class="field" style="margin-top:16px"><input id="loginUrl" placeholder="رابط الخدمة (https://...)" dir="ltr" style="text-align:left;font-size:14px"></div>
+    <button class="btn blue" onclick="saveLoginUrl()">حفظ الرابط</button>
+    </div>
   </div>
 
   <!-- إنشاء حساب الإدارة (مرة واحدة) -->
@@ -328,15 +333,42 @@ body{font-size:15px}
 
   <!-- شاشة المندوب: تقرير اليوم -->
   <div id="sRep" class="card hide">
+    <div class="big" id="repName"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
     <div class="head"><b>رسائل الفريق</b><i></i></div>
     <div id="teamMsgs"><div class="emptyBox">لا توجد رسائل</div></div>
     <div class="head"><b>تقرير اليوم</b><i></i></div>
-    <div class="big" id="repName"></div>
     <div class="sub" id="repState"></div>
     <div class="field"><input id="repDate" type="date"></div>
     <div id="repForm"></div>
     <button class="btn orange" id="repSend" onclick="sendReport('rep')">رفع التقرير إلى المشرف</button>
-    <button class="btn red" onclick="logout()">تسجيل الخروج</button>
+  </div>
+
+  <div id="sRepR" class="card hide">
+    <div class="big" id="repNameR"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
+    <div class="head"><b>تحقيق الشهر</b><i></i></div>
+    <div id="rReports"><div class="emptyBox">جارٍ التحميل...</div></div>
+  </div>
+
+  <div id="sRepI" class="card hide">
+    <div class="big" id="repNameI"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
+    <div class="head"><b>الأصناف والأسعار</b><i></i></div>
+    <div id="rItems"><div class="emptyBox">لا توجد بيانات</div></div>
+    <button class="btn red" style="margin-top:12px" onclick="logout()">تسجيل الخروج</button>
   </div>
 
   <!-- التطبيق بعد الدخول: صفحات بتبويب سفلي، والإعدادات آخر صفحة -->
@@ -436,12 +468,7 @@ body{font-size:15px}
         <div id="invList"></div>
         <button class="btn green" onclick="shareAllInv()">مشاركة الكل</button>
       </div>
-      <div class="card"><div class="head"><b>حسابات الاطلاع فقط</b><i></i></div>
-        <div class="note">مدير مبيعات أو قناة أو قطاع: يرى الداشبورد والتقارير فقط، ولا يكتب شيئاً.</div>
-        <div class="aBox"><input id="vName" placeholder="الاسم"><select id="vRole"><option value="مدير مبيعات">مدير مبيعات</option><option value="قناة">قناة</option><option value="قطاع">قطاع</option></select><button class="btn blue" onclick="createView()">إنشاء دعوة اطلاع</button></div>
-        <div id="viewList"></div>
-        <div class="note">بعد الإنشاء انشر من الإعدادات حتى يعمل الحساب.</div>
-      </div>
+      <div id="viewList" style="display:none"></div>
     </section>
 
     <section id="pgStock" class="pg hide">
@@ -455,6 +482,7 @@ body{font-size:15px}
       </div>
       <div class="card"><div class="head"><b>ملخص الشهر</b><i></i></div>
         <div id="stSum" class="note">اختر المندوب والشهر</div>
+        <button class="btn blue" style="margin-top:8px" onclick="stockExport()">تصدير المخزون والمديونية (Excel)</button>
       </div>
     </section>
 
@@ -482,10 +510,16 @@ body{font-size:15px}
         <div class="field"><input id="admKeyIn" type="password" placeholder="رمز الإدارة للخدمة" dir="ltr" style="text-align:left"></div>
         <button class="btn orange" onclick="saveUrl()">حفظ الإعداد</button>
         <div class="head" style="margin-top:14px"><b>ملف الرفع</b><i></i></div>
-        <input id="xl" type="file" accept=".xlsx,.xls" style="width:100%;margin:8px 0">
+        <input id="xl" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/octet-stream" style="width:100%;margin:8px 0" onchange="captureXl()">
         <button class="btn blue" onclick="readFileSafe()">قراءة الملف</button>
         <div id="pubInfo" class="note"></div>
         <div id="pubList"></div>
+        <div class="head"><b>مهمة للمشرفين</b><i></i></div>
+        <div class="field"><input id="taskTxt" placeholder="اكتب المهمة للمشرفين"></div>
+        <button class="btn blue" onclick="addTask()">إضافة المهمة</button>
+        <div class="head"><b>الشهر</b><i></i></div>
+        <button class="btn red" onclick="startNewMonth()">شهر جديد</button>
+        <div id="taskAdmList"></div>
         <button id="pubBtn" class="btn green" onclick="publishAllSafe()">نشر لكل المشرفين</button>
         <div class="note">بعد قراءة ملف الرفع يُرسل التحديث (الفريق والأسعار والأهداف والمناديب الجدد) إلى كل المشرفين.</div>
         <button class="btn red" onclick="logout()">تسجيل الخروج</button>
@@ -510,11 +544,14 @@ function dbSave(d){localStorage.setItem(DB_KEY,JSON.stringify(d))}
 /* بصمة بسيطة لكلمة السر (بدون أي اتصال) */
 function hash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0}return 'h'+(h>>>0).toString(36)}
 function show(id){
-  paintAcct(); paintNet();
+  paintAcct(); paintNet(); if(id==='sLogin') fillLoginUrl();
   if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
+  if(id==='sSup') setTimeout(()=>{ try{ taskBanner() }catch(e){} },0);
+  if(id==='sSup'||id==='sRep'||id==='sAdmin') setTimeout(()=>{ try{ loadMonthState() }catch(e){} },0);
+  if(id==='sAdmin') setTimeout(()=>{ try{ renderAdmTasks() }catch(e){} },0);
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
-  ['sLogin','sSetup','sRep'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
+  ['sLogin','sSetup','sRep','sRepR','sRepI'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
   const app=(id==='sSup'||id==='sAdmin');
   $('app').classList.toggle('hide',!app);
   if(app){ const adm=(curSess().role==='admin'); $('roleTxt').textContent=adm?'حساب الإدارة':'مشرف مبيعات';
@@ -526,6 +563,9 @@ function show(id){
 }
 function paintNav(){ const bl=document.getElementById('bLogo'); const sl=(document.querySelector('#brand img')||{}).src; if(bl&&sl) bl.src=sl; document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const k=el.textContent.match(/__NAV__(\w+)__/); el.innerHTML=k?ic(k[1],20):''; }); }
 function goPg(id){
+  const _canInv=isAdmin()||curSess().role==='sup';
+  const _invBtn=document.querySelector('#bottomNav button[data-pg="pgInvites"]'); if(_invBtn) _invBtn.style.display=_canInv?'':'none';
+  if(id==='pgInvites'&&!_canInv) id='pgHome';
   document.querySelectorAll('.pg').forEach(x=>x.classList.toggle('hide',x.id!==id));
   document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('on',b.dataset.pg===id));
   if(id==='pgDaily'){ renderDailyHead(); loadDaily(); }
@@ -537,7 +577,7 @@ function goPg(id){
 }
 function showLogin(){show('sLogin')}
 function init(){
-  const d=db();
+  const d=db(); setTimeout(()=>{ try{ toggleLinkBox() }catch(e){} },0); setTimeout(()=>{ try{ monthAlert() }catch(e){} },300);
   if(d.session&&d.session.role==='admin'){ $('urlIn').value=d.url||''; $('admKeyIn').value=d.adminKey||''; if(!BUILT&&d.master) rebuildBuilt(d.master); show('sAdmin'); return }
   if(d.session&&d.session.role==='rep'){ $('repName').textContent=d.session.name; show('sRep'); openRep(); return }
   if(d.session&&d.session.role==='view'){ $('supName').textContent=d.session.name; show('sSup'); return }
@@ -552,8 +592,21 @@ function createAdmin(){
   const d=db(); d.admin={name:n,hash:hash(p)}; d.session={role:'admin',name:n}; dbSave(d);
   say('تم إنشاء حساب الإدارة'); init();
 }
+function parseInvite(t){
+  const T=String(t);
+  const code=(T.match(/رمز الدخول\s*[:：]\s*([A-Za-z0-9_\-.]+)/)||[])[1]||'';
+  const sec=(T.match(/كلمة السر\s*[:：]\s*([A-Za-z0-9_\-.]+)/)||[])[1]||'';
+  const url=(T.match(/https:\/\/[^\s]+/)||[])[0]||'';
+  return code&&sec?{code,sec,url}:null;
+}
+function clearLoginFields(){ try{ $('uName').value=''; $('uPass').value='' }catch(e){} }
 function doLogin(){
-  const n=$('uName').value.trim(), p=$('uPass').value;
+  let n=$('uName').value.trim(), p=$('uPass').value;
+  const inv=parseInvite(n+'\n'+p);
+  if(inv){
+    n=inv.code; p=inv.sec; $('uName').value=n; $('uPass').value=p;
+    if(inv.url && /^https:\/\//.test(inv.url)){ try{ localStorage.setItem('nr_svc_url',inv.url); const dd=db(); dd.url=inv.url; dbSave(dd) }catch(e){} }
+  }
   if(!n||!p){ say('أدخل الاسم وكلمة المرور'); return }
   const d=db();
   if(d.admin && n===d.admin.name && hash(p)===d.admin.hash){
@@ -576,20 +629,21 @@ async function supLogin(n,p){
     if(!data){ // قد يكون المندوب: التحقق من الرمز بقراءة مفتاح تقريره
       let ok=true;
       try{ await kvCall(token,{op:'get',key:'r_'+code+'_'+today()}) }catch(e){ ok=false }
-      if(!ok){ if(await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
+      if(!ok){ if(code.startsWith('V-') && await viewLogin(code,token)) return; say('الاسم أو كلمة المرور غير صحيحة');return}
       const d0=db(); const rk=((d0.snap||{}).reps||[]).find(x=>x.code===code);
       if(!d0.repKeys){}
-      const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d);
+      const d=db(); d.session={role:'rep',name:(rk&&rk.name)||code,code,token}; dbSave(d); clearLoginFields();
       $('repName').textContent=d.session.name; show('sRep'); openRep(); return;
     }
-    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d); $('supDate').value=today();
+    const d=db(); d.session={role:'sup',name:(data.sup&&data.sup.name)||code,code,token}; dbSave(d); clearLoginFields(); $('supDate').value=today();
     $('supName').textContent=d.session.name; show('sSup'); applySup(data); $('supDate').value=today(); renderSupReps(); $('rptMonth').value=today().slice(0,7); $('rptUpTo').value=today();
   }catch(e){say(e.message)}
 }
 function saveUrl(){
   const u=$('urlIn').value.trim(); const dk=($('admKeyIn')||{}).value; if(dk){const dd=db(); dd.adminKey=dk.trim(); dbSave(dd)}
   if(u && !/^https:\/\//.test(u)){ say('الرابط يجب أن يبدأ بـ https://'); return }
-  const d=db(); d.url=u; dbSave(d); say('تم حفظ الإعداد');
+  try{ localStorage.setItem('nr_svc_url',u) }catch(e){}
+  const d=db(); d.url=u; dbSave(d); say(u?'تم حفظ الإعداد':'تم مسح الرابط');
 }
 function logout(){
   const d=db(); delete d.session; dbSave(d); $('uName').value=''; $('uPass').value=''; init();
@@ -604,7 +658,7 @@ function logout(){
 })();
 
 /* ===== المرحلة 2: قراءة الملف والنشر والمزامنة ===== */
-const SVC=()=>{const d=db();return d.url||''};
+const SVC=()=>{ let u=''; try{ u=localStorage.getItem('nr_svc_url')||'' }catch(e){} return (db().url||u||'').trim() };
 async function kvCall(token,body){
   const url=SVC(); if(!url) throw new Error('احفظ رابط الخدمة في الإعداد أولاً');
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token},body))});
@@ -622,13 +676,14 @@ let BUILT=null;
 async function readFile(){
   const f=$('xl').files[0]; if(!f){say('اختر ملف الرفع');return}
   if(typeof XLSX==='undefined'){say('مكتبة Excel غير موجودة في التطبيق');return}
-  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  const buf=window._xlBuf||await readBlob(f);
+  const wb=XLSX.read(buf,{type:'array'});
   const find=(...keys)=>wb.SheetNames.find(n=>keys.some(k=>nrm(n).includes(nrm(k))));
   const sEmp=find('بيانات الموظفين','موظف'), sProd=find('المنتج','منتج','أصناف','اصناف'), sTgt=find('الاهداف','أهداف','اهداف');
   if(!sEmp&&!sProd){say('الملف لا يحتوي ورقة الموظفين أو المنتج');return}
   const sheetRows=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):[];
   const items=uniq(sheetRows(sProd).map(r=>({code:up(pick(r,['الكود الصنف','كود المنتج'])),name:String(pick(r,['اسم الصنف','اسم المنتج'])).trim(),cat:String(pick(r,['الفئة'])).trim(),dept:String(pick(r,['القسم'])).trim(),weight:Number(pick(r,['الوزن']))||0,pn:Number(pick(r,['سعر الشمال','السعر شمال']))||0,ps:Number(pick(r,['السعر جنوب']))||0})).filter(x=>x.code),x=>x.code);
-  const reps=uniq(sheetRows(sEmp).map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),region:String(pick(r,['شمال/ جنوب','شمال/جنوب','شمال او جنوب'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim(),bc:up(pick(r,['كود الفرع'])),sc:up(pick(r,['كود التخصص'])),ac:up(pick(r,['كود المنطقة'])),tc:up(pick(r,['كود نوع']))})).filter(x=>x.code&&x.sup),x=>x.code);
+  const reps=uniq(sheetRows(sEmp).map(r=>({code:up(pick(r,['كود المندوب'])),name:String(pick(r,['اسم المندوب'])).trim(),branch:String(pick(r,['الفرع'])).trim(),spec:String(pick(r,['التخصص'])).trim(),region:String(pick(r,['شمال/ جنوب','شمال/جنوب','شمال او جنوب'])).trim(),sup:String(pick(r,['اسم المشرف'])).trim(),dept:String(pick(r,['نوع','القسم'])).trim(),bc:up(pick(r,['كود الفرع'])),sc:up(pick(r,['كود التخصص'])),ac:up(pick(r,['كود المنطقة'])),tc:up(pick(r,['كود نوع']))})).filter(x=>x.code&&x.sup),x=>x.code);
   // الأهداف: كل صف يُطبَّق على المندوبين الذين تطابق أكوادهم (الفرع/التخصص/المنطقة/النوع)
   const tRows=sheetRows(sTgt);
   const targets=[];
@@ -641,12 +696,21 @@ async function readFile(){
   const d=db(); const keep=d.supKeys||{};
   const sups=[...new Set(reps.map(r=>nrm(r.sup)))].map(k=>{
     const label=reps.find(r=>nrm(r.sup)===k).sup;
-    const old=keep[k]; const code=old?old.code:'S-'+Math.random().toString(36).slice(2,7).toUpperCase();
-    const secret=old?old.secret:Math.random().toString(36).slice(2,10);
+    const old=keep[k]; const sg=stableSup(k); const code=old?old.code:sg.code;
+    const secret=old?old.secret:sg.secret;
     keep[k]={code,secret,label};
     return {key:k,label,code,secret,reps:reps.filter(r=>nrm(r.sup)===k)};
   });
   d.supKeys=keep; dbSave(d);
+    // هدف الزيارات: ورقة اختيارية (اسم المندوب + عدد الزيارات المطلوبة) ثابتة لكل شهر
+  const sVis=find('الزيارات','زيارات');
+  if(sVis){ sheetRows(sVis).forEach(r=>{
+    const q=Number(pick(r,['عدد الزيارات المطلوبة','عدد الزيارات','الزيارات المطلوبة']))||0;
+    const rc=up(pick(r,['كود المندوب'])); const nm=String(pick(r,['اسم المندوب'])).trim();
+    if(!q) return;
+    const rep=reps.find(x=>(rc&&x.code===rc)||(!rc&&nm&&x.name===nm));
+    if(rep) targets.push({rep:rep.code,icode:'__VISITS__',month:'*',qty:q});
+  }); }
   BUILT={items,reps,sups,targets};
   { const dm=db(); dm.master={items,reps,targets,areas:(dm.master&&dm.master.areas)||[],supNames:(dm.master&&dm.master.supNames)||[]}; dbSave(dm); }
   renderBuilt();
@@ -675,10 +739,10 @@ async function publishAll(){
     BUILT.reps.forEach(r=>{const k=dd.repKeys[r.code]; map[k.code]=k.code+'.'+k.secret});
     (dd.viewKeys||[]).forEach(v=>{map[v.code]=v.code+'.'+v.secret});
     await kvPut(key,'auth',map);
-    await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup})),targets:BUILT.targets||[]});
+    await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup,dept:r.dept||''})),targets:BUILT.targets||[]});
     for(const s of BUILT.sups){
       const rc=new Set(s.reps.map(r=>r.code));
-      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep))});
+      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup||s.label||'',dept:r.dept||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),tasks:(dd.tasks||[]).slice(-30),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
     }
     const dk=db(); dk.adminKey=key; dbSave(dk);
     say('تم النشر لـ '+BUILT.sups.length+' مشرف');
@@ -687,10 +751,10 @@ async function publishAll(){
 let SUP=null, TAB='p';
 function setTab(t){TAB=t;renderSup()}
 function applySup(d){
-  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||''};
+  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[],tasks:d.tasks||[]};
   const dd=db(); dd.snap=SUP; dbSave(dd);
   $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length;
-  renderSup();
+  renderSup(); taskBanner();
 }
 function renderSup(){
   if(!SUP) return;
@@ -710,7 +774,7 @@ async function syncSup(){
 /* ===== المرحلة 3: التقرير اليومي (مندوب / مشرف) ===== */
 const today=()=>new Date().toISOString().slice(0,10);
 function curSess(){return db().session||{}}
-function ensureRepKeys(d,reps){d.repKeys=d.repKeys||{};reps.forEach(r=>{const k=up(r.code); if(!d.repKeys[k]){d.repKeys[k]={code:k,secret:Math.random().toString(36).slice(2,10)}}})}
+function ensureRepKeys(d,reps){d.repKeys=d.repKeys||{};reps.forEach(r=>{const k=up(r.code); if(!d.repKeys[k]){d.repKeys[k]={code:k,secret:stableRepSecret(k)}}})}
 function rkey(repCode,date){return 'r_'+up(repCode)+'_'+date}
 function akey(repCode,date){return 'a_'+date+'_'+up(repCode)}
 function itemsFromSnap(){const d=db();return (d.snap&&d.snap.items)||[]}
@@ -730,6 +794,7 @@ async function getReport(repCode,date){try{return await kvGet(null,rkey(repCode,
 /* مندوب: يرسل تقريره (مرة واحدة) */
 async function sendReport(){
   const se=curSess(); const date=$('repDate').value||today();
+  const mc=monthClosedFor(date); if(mc){ say('الشهر '+mc+' مغلق، لا يمكن الرفع فيه'); return }
   const cur=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
   if(cur&&cur.status){say('تم إرسال التقرير ولا يمكن تعديله');return}
   const data=readForm('rp'); data.rep=se.code; data.date=date; data.status='sent'; data.by=se.name; data.updatedAt=new Date().toISOString();
@@ -737,12 +802,12 @@ async function sendReport(){
 }
 async function kvGetAs(token,key){return kvGet(token,key)}
 async function kvPutAs(token,key,obj){return kvPut(token,key,obj)}
-async function openRep(){
+async function openRep(){ setTimeout(()=>{ try{ showRepTab(1) }catch(e){} },0);
   loadTeamMsgs();
   const se=curSess(); const date=$('repDate').value||today(); $('repDate').value=date;
   const rep=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
   const sent=!!(rep&&rep.status);
-  $('repState').textContent=sent?('حالة التقرير: '+(rep.status==='approved'?'معتمد':'بانتظار المشرف')):'لم يُرسل التقرير بعد';
+  $('repState').textContent=(rep&&rep.status==='deleted')?'حذفه المشرف، عدّل التقرير وأعد رفعه':(sent?('حالة التقرير: '+(rep.status==='approved'?'معتمد':'بانتظار المشرف')):'لم يُرسل التقرير بعد');
   $('repForm').innerHTML=formHtml('rp',se.code,rep,!sent);
   $('repSend').classList.toggle('hide',sent);
 }
@@ -864,9 +929,16 @@ function adminData(){ // بيانات الإدارة من آخر قراءة لل
   return {reps:(BUILT&&BUILT.reps)||[],items:(BUILT&&BUILT.items)||[],sups:(BUILT&&BUILT.sups)||[]};
 }
 function renderInvites(){
+  if(curSess().role==='sup'){
+    const d=db(); const team=(SUP&&SUP.teamInv)||((d.snap||{}).teamInv)||[]; const svc=SVC();
+    window.__invTexts=[];
+    $('invList').innerHTML=team.length?team.map(x=>{ const t=`تطبيق نبض رف\nالاسم: ${x.name}\nرمز الدخول: ${x.code}\nكلمة السر: ${x.secret}${svc?`\nرابط الخدمة: ${svc}`:''}`; window.__invTexts.push(t); return `<div class="row"><div><b>${esc(x.name)}</b><div class="m">مندوب فريقك</div></div><div class="m" dir="ltr">${esc(x.code)}<br>${esc(x.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>` }).join(''):'<div class="note">لا توجد دعوات لفريقك بعد. انتظر نشر الإدارة.</div>';
+    $('viewList').innerHTML='';
+    return
+  }
   if(!isAdmin()){ $('invList').innerHTML='<div class="note">هذه الصفحة للإدارة فقط</div>'; $('viewList').innerHTML=''; return }
   const d=db(); const a=adminData(); const sk=(BUILT&&BUILT.sups&&BUILT.sups.length)?BUILT.sups.map(x=>({label:x.label,code:x.code,secret:x.secret})):Object.values(d.supKeys||{});
-  const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}`;
+  const msgTxt=(name,code,sec)=>`تطبيق نبض رف\nالاسم: ${name}\nرمز الدخول: ${code}\nكلمة السر: ${sec}${SVC()?`\nرابط الخدمة: ${SVC()}`:''}`;
   window.__invTexts=[];
   let h=sk.map(x=>{ window.__invTexts.push(msgTxt(x.label,x.code,x.secret)); return `<div class="row"><div><b>${esc(x.label)}</b><div class="m">مشرف</div></div><div class="m" dir="ltr">${esc(x.code)}<br>${esc(x.secret)}</div><button class="btn blue aDel" onclick="shareInv(${window.__invTexts.length-1})">إرسال</button></div>`}).join('');
   const rk=Object.values(d.repKeys||{});
@@ -951,15 +1023,19 @@ async function fillYearGrowth(mon,upTo,tok,curV){
     const y=mon.slice(0,4), mNum=+mon.slice(5,7);
     const months=Array.from({length:mNum},(_,k)=>y+'-'+String(k+1).padStart(2,'0'));
     const pm=prevMonth(mon);
-    const [yearParts,prev]=await Promise.all([
-      pool(months,3,async mm=>{ const d=await collectMonth(mm, mm===mon?upTo:lastDayOf(mm)); return aggOut(d.out,d.items) }),
-      collectMonth(pm,lastDayOf(pm)).then(pd=>aggOut(pd.out,pd.items))
+    const [yearParts,prev,tgtSrc]=await Promise.all([
+      pool(months,3,async mm=>{ const d=await collectMonth(mm, mm===mon?upTo:lastDayOf(mm)); return {a:aggOut(d.out,d.items),t:d.targets||[],items:d.items,reps:d.reps} }),
+      collectMonth(pm,lastDayOf(pm)).then(pd=>aggOut(pd.out,pd.items)),
+      Promise.resolve(null)
     ]);
     if(tok!==window._dashTok) return;
-    let annC=0, annT=0; yearParts.forEach(a=>{ annC+=a.net; annT+=a.t });
+    let annC=0, annT=0; yearParts.forEach(x=>{ annC+=x.a.net; annT+=x.a.t });
+    // هدف السنة حتى الشهر المختار (مجموع أهداف الأشهر المنقضية)
+    let annTq=0; const seen=new Set(); const last=yearParts[yearParts.length-1]||{t:[],reps:[],items:[]};
+    (last.t||[]).forEach(t=>{ if(!months.includes(t.month)) return; const key=t.month+'|'+up(t.rep)+'|'+up(t.icode); if(seen.has(key)) return; seen.add(key); annTq+=(+t.qty||0) });
     const growth=prev.v?(Math.round((curV-prev.v)/prev.v*1000)/10)+'%':'-';
     const cards=document.querySelectorAll('#dCards .kc');
-    if(cards[0]){ cards[0].querySelector('.v').textContent=fmt(annC)+' كرتون'; cards[0].querySelector('.s').textContent=annT.toFixed(2)+' طن' }
+    if(cards[0]){ cards[0].querySelector('.v').textContent=annTq?(Math.round(annC/annTq*1000)/10)+'%':'-'; cards[0].querySelector('.s').textContent=fmt(annC)+' من '+fmt(annTq)+' كرتون' }
     if(cards[10]){ cards[10].querySelector('.v').textContent=growth }
   }catch(e){}
 }
@@ -1054,7 +1130,7 @@ async function saveDaily(){
   Object.values(map).forEach(x=>{ if(x.c||x.r) items.push(x) });
   // ادمج مع أصناف الأقسام الأخرى المحفوظة مسبقاً
   const prev=(DOUT.__map)||{}; Object.keys(prev).forEach(k=>{ if(!map[k]&&prev[k]&&(prev[k].c||prev[k].r)){ if(!items.find(x=>x.icode===k)) items.push({icode:k,c:prev[k].c||0,r:prev[k].r||0}) } });
-  const obj={rep:up(rep),date,items,visits:+$('dVis').value||0,collection:+$('dCol').value||0,outlets:DOUT.outlets||[],maker:$('dMaker').value,status:'approved',by:dailyName(),editedBy:dailyName(),updatedAt:new Date().toISOString()};
+  const obj=await enrichReport({rep:up(rep),date,items,visits:+$('dVis').value||0,collection:+$('dCol').value||0,outlets:DOUT.outlets||[],maker:$('dMaker').value,status:'approved',by:dailyName(),editedBy:dailyName(),updatedAt:new Date().toISOString()});
   try{
     await kvPut(dailyToken(),rkey(rep,date),obj);
     await kvPut(dailyToken(),akey(rep,date),obj);
@@ -1082,8 +1158,8 @@ function rebuildBuilt(m){
   const d=db(); const keep=d.supKeys||{};
   const names={}; m.reps.forEach(r=>{ if(r.sup) names[nrm(r.sup)]=r.sup }); (m.supNames||[]).forEach(x=>{ if(x.name) names[nrm(x.name)]=x.name });
   const sups=Object.keys(names).map(k=>{
-    const label=names[k]; const old=keep[k]; const code=old?old.code:'S-'+Math.random().toString(36).slice(2,7).toUpperCase();
-    const secret=old?old.secret:Math.random().toString(36).slice(2,10);
+    const label=names[k]; const old=keep[k]; const sg=stableSup(k); const code=old?old.code:sg.code;
+    const secret=old?old.secret:sg.secret;
     keep[k]={code,secret,label};
     return {key:k,label,code,secret,reps:m.reps.filter(r=>nrm(r.sup)===k)};
   });
@@ -1453,8 +1529,8 @@ async function renderDash(){
   const f=n=>addC(Math.round(n));
   const cards=[
     ['المحقق السنوي التراكمي', annC==null?'...':f(annC)+' كرتون', annT==null?'جاري الحساب':annT.toFixed(2)+' طن'],
-    ['المحقق الشهري التراكمي', f(cur.net)+' كرتون', cur.t.toFixed(2)+' طن · '+f(cur.v)+' قيمة'],
-    ['المحقق اليومي', f(day.net)+' كرتون', 'يوم '+upTo],
+    ['المحقق الشهري التراكمي', pct(cur.net,tq), f(cur.net)+' من '+f(tq)+' كرتون'],
+    ['المحقق اليومي', pct(day.net, tq/(new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate())), f(day.net)+' كرتون · يوم '+upTo],
     ['محققات التجزئة (شهر)', pct(retail.net,tqR), f(retail.net)+' من '+f(tqR)+' كرتون'],
     ['محققات السوبرات (شهر)', pct(superM.net,tqS), f(superM.net)+' من '+f(tqS)+' كرتون'],
     ['المرتجعات / المبيعات', pct(cur.r,cur.c), 'شهري'],
@@ -1471,6 +1547,7 @@ async function renderDash(){
   $('dCards').innerHTML=cards.map(c=>`<div class="kc"><span class="kIco">${ic(iconFor(c[0]),26)}</span><div class="kTxt"><div class="v">${esc(String(c[1]))}</div><div class="t">${esc(c[0])}</div><div class="s">${esc(String(c[2]))}</div></div></div>`).join('');
   $('dNote').textContent='المؤشرات محسوبة من التقارير المعتمدة والمرسلة حتى '+upTo+'.';
   renderCharts(data,mon,upTo);
+  window._lastCurV=cur.v; window._lastMU=[mon,upTo,(window._dashTok=(window._dashTok||0)+1)];
 }
 
 /* ===== المرحلة 34: الأداء والمرونة ومعالجة التعليق ===== */
@@ -1491,7 +1568,7 @@ async function kvCall(token,body){
 }
 async function kvGet(token,key){
   const ck=token+'|'+key; const hit=_kvc.get(ck); if(hit&&Date.now()-hit.t<60000) return hit.v;
-  const t=await kvCall(token,{op:'get',key}); let v=null; if(t){ try{ v=JSON.parse(t) }catch(e){ v=null } }
+  const t=await kvCall(token,{op:'get',key}); let v=null; if(t){ v=parseReply(t) }
   _kvc.set(ck,{t:Date.now(),v}); return v;
 }
 async function kvPut(token,key,obj){ const r=await kvCall(token,{op:'put',key,value:JSON.stringify(obj)}); _kvc.delete(token+'|'+key); return r }
@@ -1534,7 +1611,7 @@ window.addEventListener('unhandledrejection',e=>{ _busyDepth=0; hideBusy(); say(
 const tick=()=>new Promise(r=>setTimeout(r,30));
 function dbSave(d){ try{ localStorage.setItem(DB_KEY,JSON.stringify(d)) }catch(e){ console.error('storage',e); say('مساحة التخزين على الجهاز ممتلئة، احذف بيانات قديمة') } }
 async function readFileSafe(){
-  const f=$('xl').files[0]; if(!f){ say('اختر ملف الرفع أولاً'); return }
+  const f=$('xl').files[0]; if(!f&&!window._xlBuf){ say('اختر ملف الرفع أولاً'); return }
   if(typeof XLSX==='undefined'){ say('مكتبة Excel غير موجودة في التطبيق'); return }
   showBusy('جاري قراءة الملف... (انقر للإخفاء)');
   try{
@@ -1622,8 +1699,18 @@ async function dailyReportExport(){
 }
 
 /* ===== المرحلة 41: شريط الحالة (الحساب، الاتصال، المزامنة) ===== */
-function paintNet(){ const p=document.getElementById('netPill'); if(!p) return; const on=navigator.onLine; p.classList.toggle('on',on); p.classList.toggle('off',!on); p.textContent=on?'متصل':'غير متصل' }
-window.addEventListener('online',paintNet); window.addEventListener('offline',paintNet);
+function setNetPill(on){ const p=document.getElementById('netPill'); if(!p) return; p.classList.toggle('on',on); p.classList.toggle('off',!on); p.textContent=on?'متصل':'غير متصل' }
+async function checkNet(){
+  if(!navigator.onLine){ setNetPill(false); return false }
+  const url=(typeof SVC==='function'&&SVC())||'https://www.gstatic.com/generate_204';
+  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),5000);
+  try{ await fetch(url,{method:'GET',mode:'no-cors',cache:'no-store',signal:ctl.signal}); setNetPill(true); return true }
+  catch(e){ setNetPill(false); return false }
+  finally{ clearTimeout(to) }
+}
+function paintNet(){ checkNet() }
+window.addEventListener('online',paintNet); window.addEventListener('offline',()=>setNetPill(false));
+setInterval(()=>{ checkNet() },30000);
 function paintAcct(){ const se=curSess(); const n=document.getElementById('supName'), r=document.getElementById('roleTxt'); if(!n||!r) return; n.textContent=se.name||'نبض رف'; const roles={admin:'حساب الإدارة',sup:'مشرف مبيعات',rep:'مندوب',view:'حساب اطلاع'}; r.textContent=roles[se.role]||'' }
 function syncNow(){
   if(!navigator.onLine){ say('لا يوجد اتصال بالإنترنت'); return }
@@ -1684,6 +1771,163 @@ async function categoryExport(){
   XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
 
+
+/* ===== المرحلة 68: تصدير المخزون والمديونية لنهاية الشهر ===== */
+async function stockExport(){
+  const rep=$('stRep').value, mon=$('stMonth').value||today().slice(0,7);
+  if(!rep){ say('اختر المندوب أولاً'); return }
+  const repName=($('stRep').selectedOptions[0]||{}).text||rep;
+  const rows=[...document.querySelectorAll('#stRows tbody tr')].map(tr=>{
+    const td=tr.querySelectorAll('td');
+    const val=i=>{ const inp=td[i]&&td[i].querySelector('input'); return inp?(+inp.value||0):0 };
+    return [td[0]?td[0].textContent.trim():'', val(1), val(2), val(3), td[4]?(+td[4].textContent||0):0];
+  });
+  if(!rows.length){ say('لا توجد بيانات للتصدير'); return }
+  const head=[['المندوب',repName],['الشهر',mon],['المديونية المدورة (أول الشهر)',$('stDebt').value||0],[],['الصنف','أول (كرتون)','سحب (كرتون)','آخر (كرتون)','الصافي من المبيعات المعتمدة']];
+  const tot=rows.reduce((a,r)=>[a[0]+r[1],a[1]+r[2],a[2]+r[3],a[3]+r[4]],[0,0,0,0]);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(head.concat(rows,[['الإجمالي'].concat(tot)])),'المخزون والمديونية');
+  const name='مخزون_ومديونية_'+repName+'_'+mon+'.xlsx';
+  const bin=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const file=new File([bin],name,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); say('تمت المشاركة'); return } }catch(e){}
+  XLSX.writeFile(wb,name); say('تم تصدير '+name);
+}
+
+
+/* ===== المرحلة 78: صفحات حساب المندوب الثلاث ===== */
+function showRepTab(t){
+  const ids={1:'sRep',2:'sRepR',3:'sRepI'};
+  if(t===1 && typeof openRep==='function'){ show('sRep'); return }
+  show(ids[t]);
+  if(t===2) renderRepReports();
+  if(t===3) renderRepItems();
+}
+function repRegion(){
+  const se=curSess(); const r=((db().snap||{}).reps||[]).find(x=>up(x.code)===se.code)||{};
+  return r.region||''
+}
+function renderRepItems(){
+  const nm=$('repNameI'); if(nm) nm.textContent=curSess().name||'';
+  const d=db(); const items=(d.snap&&d.snap.items)||[]; const reg=repRegion();
+  const pr=it=>(/جنوب/.test(reg)?(+it.ps||0):(+it.pn||0));
+  $('rItems').innerHTML=items.length?
+    `<div class="m">المنطقة: ${esc(reg||'-')}</div>`+items.map(it=>`<div class="row"><div><b>${esc(it.name)}</b><div class="m">${esc(it.cat||'')} | وزن الكرتون: ${esc(String(it.weight||0))}</div></div><div class="m">السعر: <b>${pr(it).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div></div>`).join(''):
+    '<div class="emptyBox">لا توجد أصناف</div>';
+}
+async function renderRepReports(){
+  const se=curSess(); if($('repNameR')) $('repNameR').textContent=se.name||''; const d=db(); const items=(d.snap&&d.snap.items)||[];
+  const mon=today().slice(0,7), dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
+  const byItem={}, byCat={}; let visits=0, coll=0, valueTot=0;
+  const reg=repRegion(); const pr=it=>(/جنوب/.test(reg)?(+it.ps||0):(+it.pn||0));
+  for(let k=1;k<=dim;k++){
+    const ds=mon+'-'+String(k).padStart(2,'0'); if(ds>today()) break;
+    const e=await kvGetAs(se.token,rkey(se.code,ds)).catch(()=>null);
+    if(!e||!e.status) continue;
+    visits+=+e.visits||0; coll+=+e.collection||0;
+    (e.items||[]).forEach(y=>{
+      const it=items.find(i=>up(i.code)===up(y.icode))||{};
+      const c=+y.c||0, r=+y.r||0, net=c-r, val=net*pr(it);
+      valueTot+=val;
+      const a=byItem[it.name||y.icode]||(byItem[it.name||y.icode]={c:0,r:0,net:0,val:0});
+      a.c+=c; a.r+=r; a.net+=net; a.val+=val;
+      const cat=it.cat||'-'; const g=byCat[cat]||(byCat[cat]={net:0,val:0});
+      g.net+=net; g.val+=val;
+    });
+  }
+  const f=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const tbl=(rows,head)=>`<table class="tbl"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
+  $('rReports').innerHTML=
+    '<div class="head"><b>محقق بحسب الصنف</b><i></i></div>'+
+    tbl(Object.entries(byItem).map(([n,a])=>`<tr><td>${esc(n)}</td><td>${f(a.c)}</td><td>${f(a.r)}</td><td>${f(a.net)}</td><td>${f(a.val)}</td></tr>`),['الصنف','مباع','مرتجع','صافي','القيمة'])+
+    '<div class="head"><b>محقق بحسب الفئة</b><i></i></div>'+
+    tbl(Object.entries(byCat).map(([n,g])=>`<tr><td>${esc(n)}</td><td>${f(g.net)}</td><td>${f(g.val)}</td></tr>`),['الفئة','صافي','القيمة'])+
+    '<div class="head"><b>الزيارات والتحصيل</b><i></i></div>'+
+    tbl([`<tr><td>الزيارات المنفذة</td><td>${f(visits)}</td></tr>`,`<tr><td>مبلغ التحصيل</td><td>${f(coll)}</td></tr>`,`<tr><td>إجمالي القيمة</td><td>${f(valueTot)}</td></tr>`],['البند','القيمة']);
+}
+
+
+/* ===== المرحلة 81: مهام الإدارة للمشرفين مع تنبيه ===== */
+function addTask(){
+  const t=($('taskTxt').value||'').trim(); if(!t){ say('اكتب المهمة'); return }
+  const d=db(); d.tasks=d.tasks||[];
+  d.tasks.push({id:Date.now().toString(36),text:t,date:today()}); dbSave(d);
+  $('taskTxt').value=''; renderAdmTasks(); say('أُضيفت المهمة، انشر لتصل للمشرفين');
+}
+function renderAdmTasks(){
+  const el=$('taskAdmList'); if(!el) return; const d=db();
+  el.innerHTML=(d.tasks||[]).slice().reverse().map(x=>`<div class="row"><div><b>${esc(x.text)}</b><div class="m">${esc(x.date)}</div></div></div>`).join('')||'<div class="note">لا توجد مهام</div>';
+}
+function taskBanner(){
+  const d=db(); if(!d.session||d.session.role!=='sup') { const b=$('taskBanner'); if(b) b.remove(); return }
+  const tasks=(SUP&&SUP.tasks)||(d.snap&&d.snap.tasks)||[];
+  const seen=new Set(d.seenTasks||[]);
+  const fresh=tasks.filter(x=>!seen.has(x.id));
+  let b=$('taskBanner');
+  if(!fresh.length){ if(b) b.remove(); return }
+  if(!b){ b=document.createElement('div'); b.id='taskBanner';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9000;background:linear-gradient(90deg,#f97316,#fb923c);color:#fff;padding:12px 16px;font-weight:700;text-align:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    document.body.appendChild(b); }
+  b.textContent='لديك '+fresh.length+' مهمة جديدة من الإدارة — اضغط للعرض';
+  b.onclick=()=>openTasks(fresh);
+}
+function openTasks(list){
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML=`<div class="card" style="max-width:420px;width:100%"><div class="head"><b>مهام الإدارة</b><i></i></div>${list.map(x=>`<div class="row"><div><b>${esc(x.text)}</b><div class="m">${esc(x.date||'')}</div></div></div>`).join('')}<button class="btn green" id="taskOk">تم الاطلاع</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('#taskOk').onclick=()=>{
+    const d=db(); d.seenTasks=[...new Set([...(d.seenTasks||[]),...list.map(x=>x.id)])]; dbSave(d);
+    box.remove(); taskBanner();
+  };
+}
+
+
+/* ===== المرحلة 84: حذف تقرير من تطبيق المشرف فقط (لا يغيّر السجل ولا SharePoint) ===== */
+function hiddenSet(date){ const d=db(); d.hid=d.hid||{}; return new Set(d.hid[date]||[]) }
+async function rejectOne(code){
+  const date=_apprDate||today();
+  if(!confirm('حذف هذا التقرير من تطبيقك؟ لن يُعتمد من هذا الجهاز، ولا يتغير في الإدارة أو SharePoint.')) return;
+  const d=db(); d.hid=d.hid||{}; d.hid[date]=[...new Set([...(d.hid[date]||[]),code])]; dbSave(d);
+  say('تم الحذف من التطبيق');
+  await renderApprove(date);
+}
+
+/* ===== المرحلة 85: إغلاق الشهر وفتح شهر جديد ===== */
+function monthKeyOf(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0') }
+function prevMonthKey(mk){ const y=+mk.slice(0,4), m=+mk.slice(5,7); const d=new Date(y,m-2,1); return monthKeyOf(d) }
+function monthClosedFor(date){ const st=(db().monthState)||null; if(!st||!st.closed) return ''; const mk=String(date||today()).slice(0,7); return mk===st.closed?st.closed:'' }
+async function loadMonthState(){
+  try{ const tok=isAdmin()?annToken():(curSess().token||''); if(!tok) return;
+    const v=await kvCall(tok,{op:'get',key:'month'}).catch(()=>null); if(!v) return;
+    const st=JSON.parse(v); const d=db(); d.monthState=st; dbSave(d);
+  }catch(e){}
+  monthAlert();
+}
+function monthAlert(){
+  const b0=$('monthBanner'); if(b0) b0.remove();
+  const day=new Date().getDate(); const cur=monthKeyOf(new Date());
+  const st=db().monthState||{};
+  if(isAdmin()) return;
+  if(day>=1 && day<=3 && st.current!==cur){ /* يظهر في الأيام 1 إلى 3 حتى تفتح الإدارة الشهر الجديد */
+    const b=document.createElement('div'); b.id='monthBanner';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:8500;background:linear-gradient(90deg,#1d4ed8,#2563eb);color:#fff;padding:12px 16px;font-weight:700;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    b.textContent='بداية الشهر: يتم إغلاق الشهر السابق، توقّف عن الرفع حتى تفتح الإدارة الشهر الجديد';
+    document.body.appendChild(b);
+  }
+}
+async function startNewMonth(){
+  if(!isAdmin()){ say('هذا الزر للإدارة فقط'); return }
+  if(!confirm('فتح شهر جديد؟ سيُغلق الشهر الحالي ولن يُقبل فيه أي رفع.')) return;
+  await wrapBusy('جاري فتح الشهر الجديد...', async()=>{
+    const now=new Date(); const cur=monthKeyOf(now); const closed=prevMonthKey(cur);
+    const st={current:cur,closed,at:new Date().toISOString()};
+    await kvCall(annToken(),{op:'put',key:'month',value:JSON.stringify(st)});
+    const d=db(); d.monthState=st; dbSave(d);
+    say('تم فتح الشهر '+cur+' وإغلاق '+closed);
+  });
+}
+
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
   if(!navigator.geolocation) return;
@@ -1729,10 +1973,12 @@ async function renderApprove(date){
   const got=await pool(reps,6,async r=>({r,e:await kvGet(tok,rkey(r.code,date)).catch(()=>null)}));
   const sent=got.filter(x=>x.e&&x.e.status==='sent').length;
   const appr=got.filter(x=>x.e&&x.e.status==='approved').length;
-  const rowsH=got.map(({r,e})=>{
+  const hid=hiddenSet(date);
+  const shown=got.filter(x=>!hid.has(up(x.r.code)));
+  const rowsH=shown.map(({r,e})=>{
     const items=(e&&e.items)||[]; const c=items.reduce((a,y)=>a+(+y.c||0),0), rr=items.reduce((a,y)=>a+(+y.r||0),0);
     const st=!e||!e.status?'لم يُرسل':(e.status==='approved'?'معتمد':'بانتظار الاعتماد');
-    const btn=e&&e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button>`:'';
+    const btn=e&&e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button><button class="btn red aDel" onclick="rejectOne('${esc(r.code)}')">حذف</button>`:'';
     return `<div class="row"><div><b>${esc(r.name)}</b><div class="m">${st} · كرتون ${fmtN(c-rr)} · زيارات ${fmtN(+(e&&e.visits)||0)}</div></div>${btn}</div>`;
   }).join('');
   p.innerHTML=`<div class="note">التاريخ: ${esc(date)} · بانتظار الاعتماد: ${sent} · معتمد: ${appr}</div>
@@ -1756,7 +2002,8 @@ async function approveAll(){
   await wrapBusy('جاري اعتماد التقارير...', async()=>{
     const reps=dailyReps(); const tok=dailyToken(); let n=0;
     const got=await pool(reps,6,async r=>({r,e:await kvGet(tok,rkey(r.code,date)).catch(()=>null)}));
-    for(const {r,e} of got){ if(e&&e.status==='sent'){
+    const hid=hiddenSet(date);
+    for(const {r,e} of got){ if(e&&e.status==='sent'&&!hid.has(up(r.code))){
       const obj=Object.assign({},e,{status:'approved',editedBy:curSess().name||'المشرف',approvedAt:new Date().toISOString()});
       await kvPut(tok,rkey(r.code,date),obj); await kvPut(tok,akey(r.code,date),obj); n++;
     } }
@@ -1783,6 +2030,117 @@ async function loadTeamMsgs(){
   const se=curSess(); if(se.role!=='rep') return;
   let arr=[]; try{ arr=(await kvGet(se.token,'tm_'+up(se.code)))||[] }catch(e){ arr=[] }
   $('teamMsgs').innerHTML=arr.length?arr.map(m=>`<div class="annItem"><b>${esc(m.title)}</b><p>${esc(m.text||'')}</p><small>${esc(m.by||'المشرف')} · ${new Date(m.at).toLocaleString('ar-EG')}</small></div>`).join(''):'<div class="emptyBox">لا توجد رسائل</div>';
+}
+
+/* ===== المرحلة 56: قراءة ملف الرفع فور اختياره (يمنع فقدان الملف على الهاتف) ===== */
+window._xlBuf=null; window._xlName='';
+function readBlob(f){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result);
+    r.onerror=()=>rej(new Error('تعذر قراءة الملف، انسخه إلى التنزيلات ثم اخترِه من جديد'));
+    r.readAsArrayBuffer(f);
+  });
+}
+async function captureXl(){
+  const f=$('xl').files[0]; window._xlBuf=null; window._xlName='';
+  if(!f) return;
+  try{
+    window._xlBuf=await readBlob(f); window._xlName=f.name||'ملف';
+    say('تم اختيار الملف: '+window._xlName+'، اضغط قراءة الملف');
+  }catch(e){ say(e.message||'تعذر اختيار الملف') }
+}
+
+/* ===== المرحلة 58: نافذة اختبار الاتصال (عرض الرد ونسخه) ===== */
+async function openDiag(){
+  const code=up($('uName').value), pass=String($('uPass').value||'').trim();
+  const token=code+'.'+pass;
+  const url=SVC()||'(لم يُحفظ الرابط بعد)';
+  let out='';
+  try{
+    const t=await kvCall(token,{op:'get',key:'to_'+code});
+    out='الحالة: 200\nالرد:\n'+String(t).slice(0,4000);
+  }catch(e){
+    out='فشل الاتصال أو رفض الرمز:\n'+(e.message||e)+'\nالرابط المستخدم: '+url;
+  }
+  const box=document.createElement('div');
+  box.id='diagBox';
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML='<div style="background:#fff;border-radius:18px;padding:14px;max-width:100%;width:100%;direction:rtl"><b style="color:#0b2a6b">نتيجة اختبار الاتصال</b><textarea id="diagTxt" readonly style="width:100%;height:240px;margin-top:8px;font-family:monospace;font-size:12px;direction:ltr;text-align:left"></textarea><button class="btn blue" onclick="copyDiag()">نسخ النتيجة</button><button class="btn ghost" onclick="document.getElementById(\'diagBox\').remove()">إغلاق</button></div>';
+  document.body.appendChild(box);
+  document.getElementById('diagTxt').value=out;
+}
+function copyDiag(){
+  const t=document.getElementById('diagTxt'); t.select();
+  try{ navigator.clipboard?navigator.clipboard.writeText(t.value):document.execCommand('copy'); say('تم النسخ') }catch(e){ document.execCommand('copy'); say('تم النسخ') }
+}
+
+/* ===== المرحلة 62: حقل الرابط أسفل شاشة الدخول ===== */
+function saveLoginUrl(){
+  const u=String(($('loginUrl')||{}).value||'').trim();
+  if(!u){ say('أدخل رابط الخدمة أولاً'); return }
+  if(!/^https:\/\//.test(u)){ say('الرابط يجب أن يبدأ بـ https://'); return }
+  try{ localStorage.setItem('nr_svc_url',u) }catch(e){}
+  const d=db(); d.url=u; dbSave(d);
+  if($('urlIn')) $('urlIn').value=u;
+  toggleLinkBox(); say('تم حفظ الرابط');
+}
+function fillLoginUrl(){ const el=$('loginUrl'); if(el && !el.value){ el.value=SVC()||'' } }
+function toggleLinkBox(){ const b=$('linkBox'); if(b) b.style.display=SVC()?'none':''; }
+
+/* ===== المرحلة 63: رموز ثابتة لا تتغير مع كل نشر (مشتقة من اسم المشرف ومفتاح الإدارة المحفوظ) ===== */
+function stableHash(str){ let h1=0x811c9dc5, h2=0x9e3779b9; for(const ch of String(str)){ const c=ch.codePointAt(0); h1^=c; h1=Math.imul(h1,0x01000193)>>>0; h2^=c; h2=Math.imul(h2,0x85ebca6b)>>>0 } return [h1,h2] }
+function b36(n,len){ let s=n.toString(36); while(s.length<len) s='0'+s; return s.slice(-len) }
+function stableSup(name){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|S|'+name); return {code:'S-'+b36(a,5).toUpperCase(), secret:b36(b,8)} }
+function stableRepSecret(code){ const salt=(db().adminKey||'NABD').trim(); const [a,b]=stableHash(salt+'|R|'+code); return b36(a,8) }
+
+/* ===== المرحلة 65: تنظيف الرد من BOM والتشخيص عند فشل قراءته ===== */
+function parseReply(t){
+  const clean=String(t==null?'':t).replace(/^\uFEFF/,'').trim();
+  if(!clean) return null;
+  try{ return JSON.parse(clean) }catch(e){
+    const e2=new Error('الرد ليس JSON: '+clean.slice(0,60).replace(/\s+/g,' '));
+    e2.reply=clean.slice(0,60); throw e2;
+  }
+}
+
+/* ===== المرحلة 66: تضمين البيانات الجاهزة في التقرير (يُرسل للتدفق مباشرة) ===== */
+async function enrichReport(obj){
+  const reps=isAdmin()?uniq(adminData().reps,x=>up(x.code)):uniq(((db().snap||{}).reps)||[],x=>up(x.code));
+  const items=isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code));
+  let r=reps.find(x=>up(x.code)===obj.rep)||{};
+  if(!r.sup||!r.branch||!r.dept){ const mr=((db().master&&db().master.reps)||[]).find(x=>up(x.code)===obj.rep)||{}; r=Object.assign({},mr,r,{sup:r.sup||mr.sup||'',dept:r.dept||mr.dept||'',branch:r.branch||mr.branch||'',region:r.region||mr.region||'',spec:r.spec||mr.spec||'',name:r.name||mr.name||''}); }
+  obj.repName=r.name||''; obj.spec=r.spec||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||((curSess().role==='sup')?(curSess().name||''):''); obj.region=r.region||'';
+  const tg=isAdmin()?((BUILT&&BUILT.targets)||[]):(((db().snap||{}).targets)||[]);
+  const month=String(obj.date||'').slice(0,7);
+  obj.key=akey(obj.rep,obj.date);
+  obj.visitTarget=tg.filter(t=>t.rep===obj.rep&&t.icode==='__VISITS__').reduce((a,t)=>a+(+t.qty||0),0);
+  obj.items=(obj.items||[]).map(x=>{
+    const it=items.find(i=>up(i.code)===up(x.icode))||{};
+    const w=+it.weight||0, pr=priceOf(it,r);
+    const tq=tgtQty({targets:tg},{code:obj.rep},up(x.icode),month);
+    return Object.assign({},x,{name:it.name||'',category:it.cat||'',weight:w,priceNorth:+it.pn||0,priceSouth:+it.ps||0,
+      targetQty:tq,targetTons:tq*w,targetValue:tq*pr,returnTons:(+x.r||0)*w,
+      salesTons:((+x.c||0)-(+x.r||0))*w, salesValue:((+x.c||0)-(+x.r||0))*pr, returnValue:(+x.r||0)*pr});
+  });
+  // هدف التحصيل = المديونية المدورة (أول الشهر) + صافي مبيعات الشهر حتى هذا التقرير (بالقيمة)
+  try{
+    const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+    const stRec=await kvGet(sess.token,stKey(obj.rep,month)).catch(()=>null);
+    obj.debtCarried=+((stRec&&stRec.debt)||0);
+    let net=0;
+    const dim=new Date(+month.slice(0,4),+month.slice(5,7),0).getDate();
+    for(let d=1; d<=dim; d++){
+      const ds=month+'-'+String(d).padStart(2,'0');
+      if(ds>=obj.date) break;
+      const e=await kvGet(sess.token,rkey(obj.rep,ds)).catch(()=>null);
+      if(e&&e.status){ (e.items||[]).forEach(y=>{ const it=items.find(i=>up(i.code)===up(y.icode))||{}; net+=((+y.c||0)-(+y.r||0))*priceOf(it,r) }) }
+    }
+    obj.items.forEach(y=>{ net+=((+y.c||0)-(+y.r||0))*priceOf(items.find(i=>up(i.code)===up(y.icode))||{},r) });
+    obj.netSalesMonth=net;
+    obj.collectionTarget=obj.debtCarried+net;
+  }catch(e){ obj.debtCarried=0; obj.netSalesMonth=0; obj.collectionTarget=0 }
+  return obj;
 }
 function _safe(fn,label){ try{ return fn() }catch(e){ console.error(label,e); return null } }
 _safe(paintNav,'paintNav');
