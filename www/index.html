@@ -333,15 +333,42 @@ body{font-size:15px}
 
   <!-- شاشة المندوب: تقرير اليوم -->
   <div id="sRep" class="card hide">
+    <div class="big" id="repName"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
     <div class="head"><b>رسائل الفريق</b><i></i></div>
     <div id="teamMsgs"><div class="emptyBox">لا توجد رسائل</div></div>
     <div class="head"><b>تقرير اليوم</b><i></i></div>
-    <div class="big" id="repName"></div>
     <div class="sub" id="repState"></div>
     <div class="field"><input id="repDate" type="date"></div>
     <div id="repForm"></div>
     <button class="btn orange" id="repSend" onclick="sendReport('rep')">رفع التقرير إلى المشرف</button>
-    <button class="btn red" onclick="logout()">تسجيل الخروج</button>
+  </div>
+
+  <div id="sRepR" class="card hide">
+    <div class="big" id="repNameR"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
+    <div class="head"><b>تحقيق الشهر</b><i></i></div>
+    <div id="rReports"><div class="emptyBox">جارٍ التحميل...</div></div>
+  </div>
+
+  <div id="sRepI" class="card hide">
+    <div class="big" id="repNameI"></div>
+    <div class="row" style="gap:6px;margin:8px 0">
+      <button class="btn ghost" id="rTab1" onclick="showRepTab(1)">التقرير اليومي</button>
+      <button class="btn ghost" id="rTab2" onclick="showRepTab(2)">التقارير</button>
+      <button class="btn ghost" id="rTab3" onclick="showRepTab(3)">الأصناف والأسعار</button>
+    </div>
+    <div class="head"><b>الأصناف والأسعار</b><i></i></div>
+    <div id="rItems"><div class="emptyBox">لا توجد بيانات</div></div>
+    <button class="btn red" style="margin-top:12px" onclick="logout()">تسجيل الخروج</button>
   </div>
 
   <!-- التطبيق بعد الدخول: صفحات بتبويب سفلي، والإعدادات آخر صفحة -->
@@ -487,6 +514,10 @@ body{font-size:15px}
         <button class="btn blue" onclick="readFileSafe()">قراءة الملف</button>
         <div id="pubInfo" class="note"></div>
         <div id="pubList"></div>
+        <div class="head"><b>مهمة للمشرفين</b><i></i></div>
+        <div class="field"><input id="taskTxt" placeholder="اكتب المهمة للمشرفين"></div>
+        <button class="btn blue" onclick="addTask()">إضافة المهمة</button>
+        <div id="taskAdmList"></div>
         <button id="pubBtn" class="btn green" onclick="publishAllSafe()">نشر لكل المشرفين</button>
         <div class="note">بعد قراءة ملف الرفع يُرسل التحديث (الفريق والأسعار والأهداف والمناديب الجدد) إلى كل المشرفين.</div>
         <button class="btn red" onclick="logout()">تسجيل الخروج</button>
@@ -513,9 +544,11 @@ function hash(s){let h=5381;s=String(s);for(let i=0;i<s.length;i++){h=((h<<5)+h+
 function show(id){
   paintAcct(); paintNet(); if(id==='sLogin') fillLoginUrl();
   if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
+  if(id==='sSup') setTimeout(()=>{ try{ taskBanner() }catch(e){} },0);
+  if(id==='sAdmin') setTimeout(()=>{ try{ renderAdmTasks() }catch(e){} },0);
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
-  ['sLogin','sSetup','sRep'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
+  ['sLogin','sSetup','sRep','sRepR','sRepI'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
   const app=(id==='sSup'||id==='sAdmin');
   $('app').classList.toggle('hide',!app);
   if(app){ const adm=(curSess().role==='admin'); $('roleTxt').textContent=adm?'حساب الإدارة':'مشرف مبيعات';
@@ -703,10 +736,10 @@ async function publishAll(){
     BUILT.reps.forEach(r=>{const k=dd.repKeys[r.code]; map[k.code]=k.code+'.'+k.secret});
     (dd.viewKeys||[]).forEach(v=>{map[v.code]=v.code+'.'+v.secret});
     await kvPut(key,'auth',map);
-    await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup})),targets:BUILT.targets||[]});
+    await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup,dept:r.dept||''})),targets:BUILT.targets||[]});
     for(const s of BUILT.sups){
       const rc=new Set(s.reps.map(r=>r.code));
-      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
+      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup||s.label||'',dept:r.dept||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),tasks:(dd.tasks||[]).slice(-30),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
     }
     const dk=db(); dk.adminKey=key; dbSave(dk);
     say('تم النشر لـ '+BUILT.sups.length+' مشرف');
@@ -715,10 +748,10 @@ async function publishAll(){
 let SUP=null, TAB='p';
 function setTab(t){TAB=t;renderSup()}
 function applySup(d){
-  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[]};
+  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[],tasks:d.tasks||[]};
   const dd=db(); dd.snap=SUP; dbSave(dd);
   $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length;
-  renderSup();
+  renderSup(); taskBanner();
 }
 function renderSup(){
   if(!SUP) return;
@@ -765,7 +798,7 @@ async function sendReport(){
 }
 async function kvGetAs(token,key){return kvGet(token,key)}
 async function kvPutAs(token,key,obj){return kvPut(token,key,obj)}
-async function openRep(){
+async function openRep(){ setTimeout(()=>{ try{ showRepTab(1) }catch(e){} },0);
   loadTeamMsgs();
   const se=curSess(); const date=$('repDate').value||today(); $('repDate').value=date;
   const rep=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
@@ -1757,6 +1790,94 @@ async function stockExport(){
   XLSX.writeFile(wb,name); say('تم تصدير '+name);
 }
 
+
+/* ===== المرحلة 78: صفحات حساب المندوب الثلاث ===== */
+function showRepTab(t){
+  const ids={1:'sRep',2:'sRepR',3:'sRepI'};
+  if(t===1 && typeof openRep==='function'){ show('sRep'); return }
+  show(ids[t]);
+  if(t===2) renderRepReports();
+  if(t===3) renderRepItems();
+}
+function repRegion(){
+  const se=curSess(); const r=((db().snap||{}).reps||[]).find(x=>up(x.code)===se.code)||{};
+  return r.region||''
+}
+function renderRepItems(){
+  const nm=$('repNameI'); if(nm) nm.textContent=curSess().name||'';
+  const d=db(); const items=(d.snap&&d.snap.items)||[]; const reg=repRegion();
+  const pr=it=>(/جنوب/.test(reg)?(+it.ps||0):(+it.pn||0));
+  $('rItems').innerHTML=items.length?
+    `<div class="m">المنطقة: ${esc(reg||'-')}</div>`+items.map(it=>`<div class="row"><div><b>${esc(it.name)}</b><div class="m">${esc(it.cat||'')} | وزن الكرتون: ${esc(String(it.weight||0))}</div></div><div class="m">السعر: <b>${pr(it).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div></div>`).join(''):
+    '<div class="emptyBox">لا توجد أصناف</div>';
+}
+async function renderRepReports(){
+  const se=curSess(); if($('repNameR')) $('repNameR').textContent=se.name||''; const d=db(); const items=(d.snap&&d.snap.items)||[];
+  const mon=today().slice(0,7), dim=new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate();
+  const byItem={}, byCat={}; let visits=0, coll=0, valueTot=0;
+  const reg=repRegion(); const pr=it=>(/جنوب/.test(reg)?(+it.ps||0):(+it.pn||0));
+  for(let k=1;k<=dim;k++){
+    const ds=mon+'-'+String(k).padStart(2,'0'); if(ds>today()) break;
+    const e=await kvGetAs(se.token,rkey(se.code,ds)).catch(()=>null);
+    if(!e||!e.status) continue;
+    visits+=+e.visits||0; coll+=+e.collection||0;
+    (e.items||[]).forEach(y=>{
+      const it=items.find(i=>up(i.code)===up(y.icode))||{};
+      const c=+y.c||0, r=+y.r||0, net=c-r, val=net*pr(it);
+      valueTot+=val;
+      const a=byItem[it.name||y.icode]||(byItem[it.name||y.icode]={c:0,r:0,net:0,val:0});
+      a.c+=c; a.r+=r; a.net+=net; a.val+=val;
+      const cat=it.cat||'-'; const g=byCat[cat]||(byCat[cat]={net:0,val:0});
+      g.net+=net; g.val+=val;
+    });
+  }
+  const f=n=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const tbl=(rows,head)=>`<table class="tbl"><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`;
+  $('rReports').innerHTML=
+    '<div class="head"><b>محقق بحسب الصنف</b><i></i></div>'+
+    tbl(Object.entries(byItem).map(([n,a])=>`<tr><td>${esc(n)}</td><td>${f(a.c)}</td><td>${f(a.r)}</td><td>${f(a.net)}</td><td>${f(a.val)}</td></tr>`),['الصنف','مباع','مرتجع','صافي','القيمة'])+
+    '<div class="head"><b>محقق بحسب الفئة</b><i></i></div>'+
+    tbl(Object.entries(byCat).map(([n,g])=>`<tr><td>${esc(n)}</td><td>${f(g.net)}</td><td>${f(g.val)}</td></tr>`),['الفئة','صافي','القيمة'])+
+    '<div class="head"><b>الزيارات والتحصيل</b><i></i></div>'+
+    tbl([`<tr><td>الزيارات المنفذة</td><td>${f(visits)}</td></tr>`,`<tr><td>مبلغ التحصيل</td><td>${f(coll)}</td></tr>`,`<tr><td>إجمالي القيمة</td><td>${f(valueTot)}</td></tr>`],['البند','القيمة']);
+}
+
+
+/* ===== المرحلة 81: مهام الإدارة للمشرفين مع تنبيه ===== */
+function addTask(){
+  const t=($('taskTxt').value||'').trim(); if(!t){ say('اكتب المهمة'); return }
+  const d=db(); d.tasks=d.tasks||[];
+  d.tasks.push({id:Date.now().toString(36),text:t,date:today()}); dbSave(d);
+  $('taskTxt').value=''; renderAdmTasks(); say('أُضيفت المهمة، انشر لتصل للمشرفين');
+}
+function renderAdmTasks(){
+  const el=$('taskAdmList'); if(!el) return; const d=db();
+  el.innerHTML=(d.tasks||[]).slice().reverse().map(x=>`<div class="row"><div><b>${esc(x.text)}</b><div class="m">${esc(x.date)}</div></div></div>`).join('')||'<div class="note">لا توجد مهام</div>';
+}
+function taskBanner(){
+  const d=db(); if(!d.session||d.session.role!=='sup') { const b=$('taskBanner'); if(b) b.remove(); return }
+  const tasks=(SUP&&SUP.tasks)||(d.snap&&d.snap.tasks)||[];
+  const seen=new Set(d.seenTasks||[]);
+  const fresh=tasks.filter(x=>!seen.has(x.id));
+  let b=$('taskBanner');
+  if(!fresh.length){ if(b) b.remove(); return }
+  if(!b){ b=document.createElement('div'); b.id='taskBanner';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9000;background:linear-gradient(90deg,#f97316,#fb923c);color:#fff;padding:12px 16px;font-weight:700;text-align:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)';
+    document.body.appendChild(b); }
+  b.textContent='لديك '+fresh.length+' مهمة جديدة من الإدارة — اضغط للعرض';
+  b.onclick=()=>openTasks(fresh);
+}
+function openTasks(list){
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px';
+  box.innerHTML=`<div class="card" style="max-width:420px;width:100%"><div class="head"><b>مهام الإدارة</b><i></i></div>${list.map(x=>`<div class="row"><div><b>${esc(x.text)}</b><div class="m">${esc(x.date||'')}</div></div></div>`).join('')}<button class="btn green" id="taskOk">تم الاطلاع</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('#taskOk').onclick=()=>{
+    const d=db(); d.seenTasks=[...new Set([...(d.seenTasks||[]),...list.map(x=>x.id)])]; dbSave(d);
+    box.remove(); taskBanner();
+  };
+}
+
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
   if(!navigator.geolocation) return;
@@ -1936,7 +2057,7 @@ async function enrichReport(obj){
   const items=isAdmin()?uniq(adminData().items,x=>up(x.code)):uniq(((db().snap||{}).items)||[],x=>up(x.code));
   let r=reps.find(x=>up(x.code)===obj.rep)||{};
   if(!r.sup||!r.branch||!r.dept){ const mr=((db().master&&db().master.reps)||[]).find(x=>up(x.code)===obj.rep)||{}; r=Object.assign({},mr,r,{sup:r.sup||mr.sup||'',dept:r.dept||mr.dept||'',branch:r.branch||mr.branch||'',region:r.region||mr.region||'',spec:r.spec||mr.spec||'',name:r.name||mr.name||''}); }
-  obj.repName=r.name||''; obj.spec=r.spec||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||''; obj.region=r.region||'';
+  obj.repName=r.name||''; obj.spec=r.spec||''; obj.branch=r.branch||''; obj.dept=r.dept||r.sec||''; obj.sup=r.sup||((curSess().role==='sup')?(curSess().name||''):''); obj.region=r.region||'';
   const tg=isAdmin()?((BUILT&&BUILT.targets)||[]):(((db().snap||{}).targets)||[]);
   const month=String(obj.date||'').slice(0,7);
   obj.key=akey(obj.rep,obj.date);
