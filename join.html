@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>دعوة مشرف</title>
+<style>body{font-family:sans-serif;background:#0d0d1a;color:#f4f6fc;padding:24px;text-align:center}
+a.b,button{display:block;margin:14px auto;padding:14px;border-radius:12px;border:0;background:#0f3460;color:#fff;font-size:16px;text-decoration:none;max-width:320px}
+textarea{width:100%;max-width:420px;height:90px;direction:ltr;background:#111124;color:#fff;border:1px solid #34344f;border-radius:10px;padding:8px}</style></head>
+<body><h2>دعوة للانضمام كمشرف</h2>
+<p>1) ثبّت تطبيق جرد العملاء إن لم يكن مثبتًا. 2) اضغط الزر أدناه.</p>
+<a class="b" id="open" href="#">فتح التطبيق وربط حسابي</a>
+<p>إن لم يفتح التطبيق، انسخ الكود والصقه في شاشة «الانضمام كمشرف»:</p>
+<textarea id="code" readonly></textarea><button id="copy">نسخ الكود</button>
+<script>
+var m=(location.hash||"").match(/c=([A-Za-z0-9_\-]+)/),c=m?m[1]:"";
+document.getElementById("code").value=c;
+document.getElementById("open").href="stockiq://join?c="+c;
+document.getElementById("copy").onclick=function(){var t=document.getElementById("code");t.select();document.execCommand("copy");this.textContent="تم النسخ"};
+if(c)setTimeout(function(){location.href="stockiq://join?c="+c},600);
+</script></body></html>
