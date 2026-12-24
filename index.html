@@ -479,6 +479,7 @@ body{font-size:15px}
         <div class="note">المخزون لكل صنف (كرتون): أول / سحب / آخر. الصافي يُحسب من المبيعات المعتمدة.</div>
         <div id="stRows"></div>
         <button class="btn green" onclick="saveStock()">حفظ</button>
+        <button class="btn orange" onclick="uploadStock()">رفع المخزون إلى Microsoft</button>
       </div>
       <div class="card"><div class="head"><b>ملخص الشهر</b><i></i></div>
         <div id="stSum" class="note">اختر المندوب والشهر</div>
@@ -1928,6 +1929,60 @@ async function startNewMonth(){
   });
 }
 
+
+/* ===== المرحلة 87: رفع المخزون والمديونية إلى Microsoft (مرة في الشهر لكل مندوب) ===== */
+function prevMonth(mon){ return prevMonthKey(mon) }
+async function uploadStock(){
+  const rep=$('stRep').value, mon=$('stMonth').value;
+  if(!rep||!mon){ say('اختر المندوب والشهر'); return }
+  if(!(isAdmin()||curSess().role==='sup')){ say('الرفع للمشرف أو الإدارة فقط'); return }
+  const mc=monthClosedFor(mon+'-01'); if(mc){ say('الشهر '+mc+' مغلق، لا يمكن رفع مخزونه'); return }
+  if(!confirm('رفع مخزون ومديونية '+rep+' لشهر '+mon+' إلى Microsoft؟')) return;
+  const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+  await wrapBusy('جاري رفع المخزون...', async()=>{
+    const items=stockItems(); const cur={};
+    document.querySelectorAll('#stRows input[data-sk]').forEach(el=>{const k=el.dataset.sk; cur[k]=cur[k]||{}; cur[k][el.dataset.f]=+el.value||0});
+    const pm=prevMonth(mon);
+    const prev=await kvGet(sess.token,stKey(rep,pm)).catch(()=>null)||{items:{}};
+    const sold=await repMonthSold(rep,mon,mon+'-31');
+    const rows=items.map(it=>{ const k=up(it.code), v=cur[k]||{};
+      const opening=(v.f||0)||((prev.items||{})[k]||{}).l||0;
+      const issued=v.w||0, closing=v.l||0, sales=sold[k]||0;
+      return {code:k,name:it.name||'',opening,issued,closing,approvedSales:sales,diff:opening+issued-closing-sales} });
+    const payload={rep:up(rep),month:mon,debt:+$('stDebt').value||0,sup:sess.name||'',rows,sentAt:new Date().toISOString()};
+    await kvPut(sess.token,'st_UP_'+up(rep)+'_'+mon,payload);
+    say('تم رفع مخزون '+rep+' لشهر '+mon);
+  });
+}
+
+
+/* ===== المرحلة 88: عرض تقرير المندوب من المشرف مع التعديل والاعتماد والحذف ===== */
+async function showRepReport(code){
+  const date=_apprDate||today();
+  const e=await kvGet(dailyToken(),rkey(code,date)).catch(()=>null);
+  if(!e||!e.status){ say('لا يوجد تقرير'); return }
+  const r=dailyReps().find(x=>up(x.code)===up(code))||{name:code};
+  const items=(e.items||[]);
+  const f=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+  const rows=items.map(y=>{ const it=(dailyItems()||[]).find(i=>up(i.code)===up(y.icode))||{}; return `<tr><td>${esc(it.name||y.icode)}</td><td>${f(y.c)}</td><td>${f(y.r)}</td><td>${f((+y.c||0)-(+y.r||0))}</td></tr>` }).join('');
+  const st=e.status==='approved'?'معتمد':'بانتظار الاعتماد';
+  const box=document.createElement('div'); box.id='repViewBox';
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9400;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';
+  box.innerHTML=`<div class="card" style="max-width:460px;width:100%"><div class="head"><b>تقرير ${esc(r.name||code)}</b><i></i></div>
+    <div class="m">التاريخ: ${esc(date)} · الحالة: ${st}</div>
+    <div class="m">الزيارات: ${f(e.visits)} · التحصيل: ${f(e.collection)}</div>
+    <table class="tbl"><tr><th>الصنف</th><th>مباع</th><th>مرتجع</th><th>صافي</th></tr>${rows||'<tr><td colspan="4">لا توجد أصناف</td></tr>'}</table>
+    <button class="btn blue" id="rvEdit">تعديل</button>
+    ${e.status==='sent'?'<button class="btn orange" id="rvAppr">اعتماد</button><button class="btn red" id="rvDel">حذف</button>':''}
+    <button class="btn ghost" id="rvClose">إغلاق</button></div>`;
+  document.body.appendChild(box);
+  const close=()=>box.remove();
+  box.querySelector('#rvClose').onclick=close;
+  box.querySelector('#rvEdit').onclick=()=>{ close(); $('dRep').value=up(code); $('supDate').value=date; goPg('pgDaily'); loadDaily(); say('عدّل التقرير ثم اضغط حفظ') };
+  if(box.querySelector('#rvAppr')) box.querySelector('#rvAppr').onclick=async()=>{ close(); await approveOne(code) };
+  if(box.querySelector('#rvDel')) box.querySelector('#rvDel').onclick=async()=>{ close(); await rejectOne(code) };
+}
+
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
   if(!navigator.geolocation) return;
@@ -1978,7 +2033,7 @@ async function renderApprove(date){
   const rowsH=shown.map(({r,e})=>{
     const items=(e&&e.items)||[]; const c=items.reduce((a,y)=>a+(+y.c||0),0), rr=items.reduce((a,y)=>a+(+y.r||0),0);
     const st=!e||!e.status?'لم يُرسل':(e.status==='approved'?'معتمد':'بانتظار الاعتماد');
-    const btn=e&&e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button><button class="btn red aDel" onclick="rejectOne('${esc(r.code)}')">حذف</button>`:'';
+    const btn=(e&&e.status)?`<button class="btn ghost aDel" onclick="showRepReport('${esc(r.code)}')">عرض</button>`+(e.status==='sent'?`<button class="btn orange aDel" onclick="approveOne('${esc(r.code)}')">اعتماد</button><button class="btn red aDel" onclick="rejectOne('${esc(r.code)}')">حذف</button>`:''):'';
     return `<div class="row"><div><b>${esc(r.name)}</b><div class="m">${st} · كرتون ${fmtN(c-rr)} · زيارات ${fmtN(+(e&&e.visits)||0)}</div></div>${btn}</div>`;
   }).join('');
   p.innerHTML=`<div class="note">التاريخ: ${esc(date)} · بانتظار الاعتماد: ${sent} · معتمد: ${appr}</div>
