@@ -1,8 +1,11 @@
 {
-  "appId": "com.hetary.nabdalraf",
-  "appName": "نبض الرف",
+  "appId": "com.stockiq.inventory",
+  "appName": "الجرد الذكي",
   "webDir": "www",
+  "backgroundColor": "#0a3a4d",
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    }
   }
 }
