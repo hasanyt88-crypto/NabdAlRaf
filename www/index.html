@@ -1956,10 +1956,12 @@ async function uploadStock(){
     const pm=prevMonth(mon);
     const prev=await kvGet(sess.token,stKey(rep,pm)).catch(()=>null)||{items:{}};
     const sold=await repMonthSold(rep,mon,periodEnd(mon));
-    const rows=items.map(it=>{ const k=up(it.code), v=cur[k]||{};
+    const rows0=items.map((it)=>{ const k=up(it.code), v=cur[k]||{};
       const opening=(v.f||0)||((prev.items||{})[k]||{}).l||0;
       const issued=v.w||0, closing=v.l||0, sales=sold[k]||0;
-      return {code:k,name:it.name||'',opening,issued,closing,approvedSales:sales,diff:opening+issued-closing-sales} });
+      return {code:k,name:it.name||'',opening,issued,closing,approvedSales:sales,diff:opening+issued-closing-sales,rep:up(rep),month:mon} });
+    const rows=rows0.filter(x=>(x.opening||0)||(x.issued||0)||(x.closing||0)).map((x,idx)=>Object.assign(x,{debt:idx===0?(+$('stDebt').value||0):0}));
+    if(!rows.length){ say('لا توجد أصناف بها كمية للرفع'); return }
     const payload={rep:up(rep),month:mon,debt:+$('stDebt').value||0,sup:sess.name||'',rows,sentAt:new Date().toISOString()};
     await kvPut(sess.token,'st_UP_'+up(rep)+'_'+mon,payload);
     say('تم رفع مخزون '+rep+' لشهر '+mon);
@@ -2024,10 +2026,10 @@ async function uploadMonthlyCum(){
       items.forEach(it=>{
         let c=0,r=0; rec.days.forEach(x=>(x.e.items||[]).forEach(y=>{ if(up(y.icode)===up(it.code)){ c+=+y.c||0; r+=+y.r||0 } }));
         if(!c&&!r) return;
-        const pr=priceOf(it,rep), w=+it.weight||0, tq=tgtQty(data,rep,it.code,month);
+        const pr=priceOf(it,rep), w=+it.weight||0, tq=tgtQty(data,rep,it.code,month), net=c-r;
         rows.push(Object.assign({},base,{
           key:'cm_'+month+'_'+up(rep.code)+'_'+up(it.code), icode:up(it.code), name:it.name||'', category:it.cat||'',
-          c, r, salesTons:(c-r)*w, salesValue:(c-r)*pr, returnValue:r*pr, returnTons:r*w,
+          c:net, r:0, salesTons:net*w, salesValue:net*pr, returnValue:0, returnTons:0,
           targetQty:tq, targetTons:tq*w, targetValue:tq*pr,
           visits:first?vis:0, visitTarget:first?vt:0, collection:first?col:0, collectionTarget:first?colT:0
         })); first=false;
