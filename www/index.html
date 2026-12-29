@@ -296,6 +296,17 @@ body::after{display:none!important}
 .kc{border-radius:18px!important}
 body{font-size:15px}
 .pg{padding-bottom:70px!important}
+
+/* ===== المرحلة 112: تصميم الواجهة (ألوان نبض رف، وضغط الأزرار، والتركيز، وحركة خفيفة) ===== */
+:root{--nv:#06163F;--dbl:#0B2A6B;--pb:#1769D2;--or:#F59E0B;--bg:#F3F6FC}
+body{background:var(--bg)}
+.btn{transition:transform .12s ease,box-shadow .12s ease,opacity .12s ease}
+.btn:active{transform:scale(.97);opacity:.92}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.card{transition:box-shadow .2s ease}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(23,105,210,.45);outline-offset:2px}
+.emptyBox{color:#5b6b8a;text-align:center;padding:18px 12px;border:1.5px dashed #c7d6f2;border-radius:14px;background:#fff}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }
 </style>
 </head>
 <body>
@@ -522,6 +533,8 @@ body{font-size:15px}
         <button class="btn blue" onclick="addTask()">إضافة المهمة</button>
         <div class="head"><b>الشهر</b><i></i></div>
         <button class="btn red" onclick="startNewMonth()">شهر جديد</button>
+        <div class="field"><input id="cutoffIn" type="date"></div>
+        <button class="btn blue" onclick="setCutoff()">حفظ تاريخ بداية الحساب</button>
         <div id="taskAdmList"></div>
         <button id="pubBtn" class="btn green" onclick="publishAllSafe()">نشر لكل المشرفين</button>
         <div class="note">بعد قراءة ملف الرفع يُرسل التحديث (الفريق والأسعار والأهداف والمناديب الجدد) إلى كل المشرفين.</div>
@@ -810,6 +823,10 @@ function readForm(prefix){
 async function getReport(repCode,date){try{return await kvGet(null,rkey(repCode,date))}catch(e){return null}}
 /* مندوب: يرسل تقريره (مرة واحدة) */
 async function sendReport(){
+  if(window.__sendingRep) return; window.__sendingRep=true;
+  try{ await sendReportCore() } finally{ window.__sendingRep=false }
+}
+async function sendReportCore(){
   const se=curSess(); const date=$('repDate').value||today();
   const mc=monthClosedFor(date); if(mc){ say('الشهر '+mc+' مغلق، لا يمكن الرفع فيه'); return }
   const cur=await kvGetAs(se.token,rkey(se.code,date)).catch(()=>null);
@@ -1078,7 +1095,7 @@ function fillStockReps(){
 function stKey(rep,mon){return 'st_'+up(rep)+'_'+mon}
 async function repMonthSold(rep,mon,upTo){
   const sess=isAdmin()?{token:db().adminKey||''}:curSess(); let c={};
-  for(const ds of periodDays(mon)){ if(ds>upTo) break;
+  const coS=cutoffDate(); for(const ds of periodDays(mon)){ if(ds>upTo) break; if(coS&&ds<coS) continue;
     try{ const e=await kvGet(sess.token,rkey(rep,ds)); if(e&&e.status){ (e.items||[]).forEach(y=>{ c[up(y.icode)]=(c[up(y.icode)]||0)+(+y.c||0)-(+y.r||0) }) } }catch(x){} }
   return c;
 }
@@ -1673,7 +1690,7 @@ async function collectMonth(month,upTo){
   let reps=uniq(sn.reps,x=>up(x.code)), items=uniq(sn.items,x=>up(x.code));
   if(sess.role==='admin'){ const a=adminData(); reps=uniq(a.reps,x=>up(x.code)); items=uniq(a.items,x=>up(x.code)); sess={token:d.adminKey||''}; }
   if(sess.role==='view'){ const a=adminData(); reps=uniq(a.reps,x=>up(x.code)); items=uniq(a.items,x=>up(x.code)); }
-  const days=[]; for(const ds of periodDays(month)){ if(ds<=upTo) days.push(ds) }
+  const days=[]; const co=cutoffDate(); for(const ds of periodDays(month)){ if(ds<=upTo && (!co||ds>=co)) days.push(ds) }
   const deadline=Date.now()+(window._noDeadline?1e12:45000); let partial=false; const out=[];
   for(let k=0;k<reps.length;k++){
     if(Date.now()>deadline){ partial=true; break }
@@ -1861,7 +1878,7 @@ async function renderRepReports(){
   const mon=periodOf(today());
   const byItem={}, byCat={}; let visits=0, coll=0, valueTot=0;
   const reg=repRegion(); const pr=it=>(/جنوب/.test(reg)?(+it.ps||0):(+it.pn||0));
-  for(const ds of periodDays(mon)){ if(ds>today()) break;
+  const coR=cutoffDate(); for(const ds of periodDays(mon)){ if(ds>today()) break; if(coR&&ds<coR) continue;
     const e=await kvGetAs(se.token,rkey(se.code,ds)).catch(()=>null);
     if(!e||!e.status) continue;
     visits+=+e.visits||0; coll+=+e.collection||0;
@@ -1936,6 +1953,7 @@ async function rejectOne(code){
 /* ===== المرحلة 85: إغلاق الشهر وفتح شهر جديد ===== */
 function monthKeyOf(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0') }
 function prevMonthKey(mk){ const y=+mk.slice(0,4), m=+mk.slice(5,7); const d=new Date(y,m-2,1); return monthKeyOf(d) }
+function cutoffDate(){ const st=(db().monthState)||{}; return /^\d{4}-\d{2}-\d{2}$/.test(st.cutoff||'')?st.cutoff:'' }
 function monthClosedFor(date){ const st=(db().monthState)||null; if(!st||!st.closed) return ''; return periodOf(date||today())===st.closed?st.closed:'' }
 async function loadMonthState(){
   try{ const tok=isAdmin()?annToken():(curSess().token||''); if(!tok) return;
@@ -1961,7 +1979,7 @@ async function startNewMonth(){
   if(!confirm('فتح شهر جديد؟ سيُغلق الشهر الحالي ولن يُقبل فيه أي رفع.')) return;
   await wrapBusy('جاري فتح الشهر الجديد...', async()=>{
     const now=new Date(); const cur=monthKeyOf(now); const closed=prevMonthKey(cur);
-    const st={current:cur,closed,at:new Date().toISOString()};
+    const st=Object.assign({},db().monthState||{},{current:cur,closed,at:new Date().toISOString()});
     await kvCall(annToken(),{op:'put',key:'month',value:JSON.stringify(st)});
     const d=db(); d.monthState=st; dbSave(d);
     say('تم فتح الشهر '+cur+' وإغلاق '+closed);
@@ -2079,6 +2097,10 @@ async function uploadMonthlyCum(){
 
 
 async function saveDaily(){
+  if(window.__savingDaily) return; window.__savingDaily=true;
+  try{ await saveDailyGuarded() } finally{ window.__savingDaily=false }
+}
+async function saveDailyGuarded(){
   const rep=$('dRep').value, date=$('supDate').value;
   const edit=(window.__editRaise&&rep&&window.__editRaise.code===up(rep)&&window.__editRaise.date===date);
   await saveDailyCore();
@@ -2125,6 +2147,22 @@ async function renderDash(){
     }
   })();
   return _dashInFlight;
+}
+
+
+/* ===== المرحلة 111: تاريخ بداية الحساب من الإدارة (يستبعد التقارير السابقة من المؤشرات) ===== */
+async function setCutoff(){
+  if(!isAdmin()){ say('للإدارة فقط'); return }
+  const v=($('cutoffIn')&&$('cutoffIn').value)||'';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)){ say('اختر تاريخاً صحيحاً'); return }
+  if(!confirm('بدء الحساب من '+v+'؟ التقارير قبل هذا التاريخ لن تُحسب في المؤشرات والتراكمي.')) return;
+  await wrapBusy('جاري حفظ تاريخ البداية...', async()=>{
+    const cur=db().monthState||{};
+    const st=Object.assign({},cur,{cutoff:v,cutoffAt:new Date().toISOString()});
+    await kvCall(annToken(),{op:'put',key:'month',value:JSON.stringify(st)});
+    const d=db(); d.monthState=st; dbSave(d);
+    say('تم حفظ بداية الحساب: '+v);
+  });
 }
 
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
@@ -2328,8 +2366,8 @@ async function enrichReport(obj){
     const stRec=await kvGet(sess.token,stKey(obj.rep,month)).catch(()=>null);
     obj.debtCarried=+((stRec&&stRec.debt)||0);
     let net=0;
-    for(const ds of periodDays(month)){
-      if(ds>=obj.date) break;
+    const coC=cutoffDate(); for(const ds of periodDays(month)){
+      if(ds>=obj.date) break; if(coC&&ds<coC) continue;
       const e=await kvGet(sess.token,rkey(obj.rep,ds)).catch(()=>null);
       if(e&&e.status){ (e.items||[]).forEach(y=>{ const it=items.find(i=>up(i.code)===up(y.icode))||{}; net+=((+y.c||0)-(+y.r||0))*priceOf(it,r) }) }
     }
