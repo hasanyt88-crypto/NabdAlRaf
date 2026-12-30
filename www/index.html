@@ -330,9 +330,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* البرتقالي يبقى للأزرار المهمة فقط (حفظ/إرسال/رفع/اعتماد) */
 
 /* ===== المرحلة 119: رسائل Toast احترافية (تظهر فوق شريط التنقل وتختفي وحدها) ===== */
-#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:9800;width:min(92vw,420px);box-sizing:border-box;background:var(--c-navy);color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 10px 26px rgba(6,22,63,.35);font-weight:700;text-align:center;line-height:1.5;pointer-events:none;animation:toastIn .22s ease both}
+#msg{position:fixed;left:0;right:0;margin:0 auto;bottom:96px;z-index:9800;width:calc(100% - 24px);max-width:420px;box-sizing:border-box;white-space:normal;word-break:break-word;transform:none;background:var(--c-navy);color:#fff;padding:12px 16px;border-radius:14px;box-shadow:0 10px 26px rgba(6,22,63,.35);font-weight:700;text-align:center;line-height:1.5;pointer-events:none;animation:toastIn .22s ease both}
 #msg:empty{display:none}
-@keyframes toastIn{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @media (prefers-reduced-motion: reduce){ #msg{animation:none} }
 </style>
 </head>
@@ -561,6 +561,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <button class="btn blue" onclick="addTask()">إضافة المهمة</button>
         <div class="head"><b>الشهر</b><i></i></div>
         <button class="btn red" onclick="startNewMonth()">شهر جديد</button>
+        <div class="head"><b>المطلعون (قراءة فقط)</b><i></i></div>
+        <div class="field"><input id="vName" placeholder="اسم المطلع"></div>
+        <div class="field"><select id="vRole"><option value="مدير مبيعات">مدير مبيعات</option><option value="مدير قناة">مدير قناة</option><option value="نائب المدير العام">نائب المدير العام</option><option value="اطلاع عام">اطلاع عام</option></select></div>
+        <button class="btn blue" onclick="createView()">إنشاء حساب اطلاع</button>
+        <div id="vList"></div>
         <div class="field"><input id="cutoffIn" type="date"></div>
         <button class="btn blue" onclick="setCutoff()">حفظ تاريخ بداية الحساب</button>
         <div class="head"><b>حذف بيانات تجريبية</b><i></i></div>
@@ -596,7 +601,7 @@ function show(id){
   if(id==='sSup'||id==='sAdmin'||id==='sRep') silentLocate();
   if(id==='sSup') setTimeout(()=>{ try{ taskBanner() }catch(e){} },0);
   if(id==='sSup'||id==='sRep'||id==='sAdmin') setTimeout(()=>{ try{ loadMonthState() }catch(e){} },0);
-  if(id==='sAdmin') setTimeout(()=>{ try{ renderAdmTasks() }catch(e){} },0);
+  if(id==='sAdmin') setTimeout(()=>{ try{ renderAdmTasks(); renderViewList() }catch(e){} },0);
   { const br=document.getElementById('brand'); if(br) br.classList.toggle('hide', id==='sSup'||id==='sAdmin'||id==='sRep'); }
   const map={sLogin:'sLogin',sSetup:'sSetup',sRep:'sRep',sSup:'app',sAdmin:'app'};
   ['sLogin','sSetup','sRep','sRepR','sRepI'].forEach(x=>$(x)&&$(x).classList.toggle('hide',x!==id));
@@ -1054,7 +1059,7 @@ function createView(){
   const n=$('vName').value.trim(); if(!n){say('أدخل الاسم');return}
   const d=db(); d.viewKeys=d.viewKeys||[];
   d.viewKeys.push({name:n,role:$('vRole').value,code:'V-'+Math.random().toString(36).slice(2,7).toUpperCase(),secret:Math.random().toString(36).slice(2,10)});
-  dbSave(d); $('vName').value=''; renderInvites(); say('أُنشئ حساب الاطلاع، انشر من الإعدادات');
+  dbSave(d); $('vName').value=''; renderViewList(); say('أُنشئ حساب الاطلاع، انشر من الإعدادات');
 }
 function delView(i){ const d=db(); d.viewKeys.splice(i,1); dbSave(d); renderInvites() }
 
@@ -1636,8 +1641,8 @@ async function renderDashCore(){
     ['المحقق السنوي التراكمي', annC==null?'...':f(annC)+' كرتون', annT==null?'جاري الحساب':annT.toFixed(2)+' طن'],
     ['المحقق الشهري التراكمي', pct(cur.net,tq), f(cur.net)+' من '+f(tq)+' كرتون'],
     ['المحقق اليومي', pct(day.net, tq/(new Date(+mon.slice(0,4),+mon.slice(5,7),0).getDate())), f(day.net)+' كرتون · يوم '+upTo],
-    ['محققات التجزئة (شهر)', f(retail.net)+' كرتون', 'نسبة التحقيق '+pct(retail.net,tqR)],
-    ['محققات السوبرات (شهر)', f(superM.net)+' كرتون', 'نسبة التحقيق '+pct(superM.net,tqS)],
+    ['محققات التجزئة (شهر)', pct(retail.net,tqR)==='-'?'-':pct(retail.net,tqR), f(retail.net)+' من '+f(tqR)+' كرتون'],
+    ['محققات السوبرات (شهر)', pct(superM.net,tqS)==='-'?'-':pct(superM.net,tqS), f(superM.net)+' من '+f(tqS)+' كرتون'],
     ['المرتجعات / المبيعات', pct(cur.r,cur.c), 'شهري'],
     ['نسبة التحصيل من المديونية', '-', 'تحتاج بيانات المديونية'],
     ['أفضل مندوب', bestOf(Object.fromEntries(cur.perRep.map(x=>[x.name,x.v]))), 'بالقيمة'],
@@ -2351,6 +2356,20 @@ async function flushPending(){
 }
 window.addEventListener('online',()=>setTimeout(()=>{ try{ flushPending() }catch(e){} },800));
 setTimeout(()=>{ try{ flushPending() }catch(e){} },2500);
+
+
+/* ===== المرحلة 124: حسابات المطلعين (قراءة فقط) من شاشة الإدارة ===== */
+function renderViewList(){
+  const el=$('vList'); if(!el) return;
+  const d=db(); const arr=d.viewKeys||[];
+  window.__viewTexts=arr.map(v=>`تطبيق نبض رف\nالاسم: ${v.name}\nالصفة: ${v.role||'اطلاع'}\nرمز الدخول: ${v.code}\nكلمة السر: ${v.secret}${SVC()?`\nرابط الخدمة: ${SVC()}`:''}`);
+  el.innerHTML=arr.length?arr.map((v,i)=>`<div class="row"><div><b>${esc(v.name)}</b><div class="m">${esc(v.role||'اطلاع')} · ${esc(v.code)}</div></div><div><button class="btn green aDel" onclick="shareText(window.__viewTexts[${i}])">مشاركة</button><button class="btn red aDel" onclick="delViewConfirm(${i})">حذف</button></div></div>`).join(''):'<div class="emptyBox">لا توجد حسابات اطلاع بعد</div>';
+}
+async function shareText(t){
+  try{ if(navigator.share){ await navigator.share({text:t}); return } }catch(e){}
+  try{ await navigator.clipboard.writeText(t); say('تم نسخ بيانات الدخول') }catch(e){ say('انسخ البيانات يدوياً') }
+}
+function delViewConfirm(i){ if(!confirm('حذف حساب الاطلاع؟ لن يتمكن صاحبه من الدخول.')) return; delView(i); renderViewList() }
 
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
