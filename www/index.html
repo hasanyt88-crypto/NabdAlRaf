@@ -482,6 +482,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <button class="btn blue" onclick="dailyReportShow()">عرض التقرير اليومي</button>
         <button class="btn green" onclick="dailyReportExport()">تصدير التقرير اليومي (Excel)</button>
         <button class="btn ghost" onclick="previewReport()">معاينة الجدول</button>
+        <button class="btn blue" onclick="showCommission()">العمولة الشهرية</button>
         <button class="btn orange" onclick="uploadMonthlyCum()">رفع التراكمي إلى Microsoft</button>
         <div id="rptPrev"></div>
         <button class="btn green" onclick="exportReport()">تصدير وإرسال</button>
@@ -746,7 +747,7 @@ async function readFile(){
   const buf=window._xlBuf||await readBlob(f);
   const wb=XLSX.read(buf,{type:'array'});
   const find=(...keys)=>wb.SheetNames.find(n=>keys.some(k=>nrm(n).includes(nrm(k))));
-  const sEmp=find('بيانات الموظفين','موظف'), sProd=find('المنتج','منتج','أصناف','اصناف'), sTgt=find('الاهداف','أهداف','اهداف');
+  const sEmp=find('بيانات الموظفين','موظف'), sProd=find('المنتج','منتج','أصناف','اصناف'), sTgt=find('الاهداف','أهداف','اهداف'); const sProg=find('البرنامج','برنامج'); window.__progParsed=null; if(sProg){ const pg={}; sheetRows(sProg).forEach(r=>{ const m=String(pick(r,['الشهر'])).trim(); const c=up(pick(r,['كود الصنف','الكود'])); const p=parseFloat(String(pick(r,['نسبة العمولة %','نسبة العمولة'])).replace('%','')); if(m&&c&&p>0){ (pg[m]=pg[m]||{})[c]=p } }); window.__progParsed=pg }
   if(!sEmp&&!sProd){say('الملف لا يحتوي ورقة الموظفين أو المنتج');return}
   const sheetRows=n=>n?XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''}):[];
   const items=uniq(sheetRows(sProd).map(r=>({code:up(pick(r,['الكود الصنف','كود المنتج'])),name:String(pick(r,['اسم الصنف','اسم المنتج'])).trim(),cat:String(pick(r,['الفئة'])).trim(),dept:String(pick(r,['القسم'])).trim(),weight:Number(pick(r,['الوزن']))||0,pn:Number(pick(r,['سعر الشمال','السعر شمال']))||0,ps:Number(pick(r,['السعر جنوب']))||0})).filter(x=>x.code),x=>x.code);
@@ -779,7 +780,7 @@ async function readFile(){
     if(rep) targets.push({rep:rep.code,icode:'__VISITS__',month:'*',qty:q});
   }); }
   BUILT={items,reps,sups,targets};
-  { const dm=db(); dm.master={items,reps,targets,areas:(dm.master&&dm.master.areas)||[],supNames:(dm.master&&dm.master.supNames)||[]}; dbSave(dm); }
+  { const dm=db(); dm.master={items,reps,targets,areas:(dm.master&&dm.master.areas)||[],supNames:(dm.master&&dm.master.supNames)||[],prog:(window.__progParsed||(dm.master&&dm.master.prog)||{})}; dbSave(dm); }
   renderBuilt();
   const used=[sEmp,sProd,sTgt].filter(Boolean);
   const ignored=wb.SheetNames.filter(n=>!used.includes(n));
@@ -809,7 +810,7 @@ async function publishAll(){
     await kvPut(key,'master',{items:BUILT.items,reps:BUILT.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup,dept:r.dept||''})),targets:BUILT.targets||[]});
     for(const s of BUILT.sups){
       const rc=new Set(s.reps.map(r=>r.code));
-      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup||s.label||'',dept:r.dept||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),tasks:(dd.tasks||[]).slice(-30),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
+      await kvPut(key,'to_'+s.code,{sup:{code:s.code,name:s.label},items:BUILT.items,reps:s.reps.map(r=>({code:r.code,name:r.name,branch:r.branch,spec:r.spec,region:r.region||'',sup:r.sup||s.label||'',dept:r.dept||''})),targets:(BUILT.targets||[]).filter(t=>rc.has(t.rep)),tasks:(dd.tasks||[]).slice(-30),prog:((dd.master&&dd.master.prog)||{}),teamInv:s.reps.map(r=>{const k=up(r.code); const rk=(dd.repKeys||{})[k]; return rk?{code:k,name:r.name,secret:rk.secret}:null}).filter(Boolean)});
     }
     const dk=db(); dk.adminKey=key; dbSave(dk);
     say('تم النشر لـ '+BUILT.sups.length+' مشرف');
@@ -818,7 +819,7 @@ async function publishAll(){
 let SUP=null, TAB='p';
 function setTab(t){TAB=t;renderSup()}
 function applySup(d){
-  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[],tasks:d.tasks||[]};
+  SUP={items:uniq(d.items,x=>up(x.code)),reps:uniq(d.reps,x=>up(x.code)),name:(d.sup&&d.sup.name)||'',teamInv:d.teamInv||[],tasks:d.tasks||[],prog:d.prog||{}};
   const dd=db(); dd.snap=SUP; dbSave(dd);
   $('supStat').textContent='أصناف: '+SUP.items.length+' | مناديب: '+SUP.reps.length;
   renderSup(); taskBanner();
@@ -939,7 +940,7 @@ async function collectMonth(month,upTo){
   const out=[]; const byRep={};
   reps.forEach(r=>{ const rec={rep:r,days:[]}; byRep[up(r.code)]=rec; out.push(rec) });
   const tasks=[]; reps.forEach(r=>days.forEach(ds=>tasks.push({r,ds})));
-  const got=await pool(tasks,8,async t=>({t,e:await kvGet(sess.token,rkey(t.r.code,t.ds)).catch(()=>null)}));
+  const got=await pool(tasks,8,async t=>({t,e:await getDayCached(sess.token,t.r.code,t.ds)}));
   got.forEach(({t,e})=>{ if(e&&e.status) byRep[up(t.r.code)].days.push({date:t.ds,e}) });
   out.forEach(rec=>rec.days.sort((a,b)=>a.date<b.date?-1:1));
   const vt=(sess.role==='view')?((d.viewData||{}).targets||[]):null;
@@ -2370,6 +2371,67 @@ async function shareText(t){
   try{ await navigator.clipboard.writeText(t); say('تم نسخ بيانات الدخول') }catch(e){ say('انسخ البيانات يدوياً') }
 }
 function delViewConfirm(i){ if(!confirm('حذف حساب الاطلاع؟ لن يتمكن صاحبه من الدخول.')) return; delView(i); renderViewList() }
+
+
+/* ===== المرحلة 127: البرنامج الشهري (عمولة نقدية لبعض الأصناف من قيمة الكرتون) ===== */
+function calDays(mon){ const y=+mon.slice(0,4), m=+mon.slice(5,7); const n=new Date(y,m,0).getDate(); const out=[]; for(let d=1; d<=n; d++) out.push(mon+'-'+String(d).padStart(2,'0')); return out }
+function progFor(mon){ const p=(db().snap&&db().snap.prog)||(db().master&&db().master.prog)||{}; return p[mon]||{} }
+async function computeCommission(mon,upTo,onlyRep){
+  const sess=isAdmin()?{token:db().adminKey||''}:curSess();
+  const prog=progFor(mon); const codes=Object.keys(prog);
+  const items=(isAdmin()?adminData().items:((db().snap||{}).items||[]))||[];
+  const reps=(onlyRep?[{code:onlyRep}]:(isAdmin()?adminData().reps:((db().snap||{}).reps||[])))||[];
+  const days=calDays(mon).filter(d=>d<=(upTo||mon+'-31'));
+  const out={};
+  if(!codes.length) return out;
+  const tasks=[]; reps.forEach(r=>days.forEach(ds=>tasks.push({r,ds})));
+  const got=await pool(tasks,8,async t=>({t,e:await getDayCached(sess.token,t.r.code,t.ds)}));
+  got.forEach(({t,e})=>{
+    if(!e||!e.status||e.status==='deleted') return;
+    const code=up(t.r.code); const rp=reps.find(x=>up(x.code)===code)||{};
+    out[code]=out[code]||{total:0,lines:{}};
+    (e.items||[]).forEach(y=>{
+      const ic=up(y.icode); const rate=prog[ic]; if(!rate) return;
+      const it=items.find(i=>up(i.code)===ic)||{};
+      const amount=((+y.c||0)-(+y.r||0))*priceOf(it,rp)*rate/100;
+      out[code].total+=amount; out[code].lines[ic]=(out[code].lines[ic]||0)+amount;
+    });
+  });
+  return out;
+}
+async function showCommission(){
+  const mon=(($('dMonth')&&$('dMonth').value)||today().slice(0,7));
+  const upTo=($('dUpTo')&&$('dUpTo').value)||today();
+  const sel=isAdmin()?null:null;
+  const res=await wrapBusy('جاري حساب العمولة...',()=>computeCommission(mon,upTo,null));
+  const reps=isAdmin()?adminData().reps:((db().snap||{}).reps||[]);
+  const f=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+  const rows=reps.map(r=>{ const v=res[up(r.code)]; return v&&v.total?`<div class="row"><div><b>${esc(r.name||r.code)}</b></div><div><b>${f(v.total)}</b></div></div>`:'' }).join('');
+  const total=Object.values(res).reduce((a,v)=>a+v.total,0);
+  const box=document.createElement('div');
+  box.style.cssText='position:fixed;inset:0;background:rgba(2,10,35,.7);z-index:9400;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto';
+  box.innerHTML=`<div class="card" style="max-width:460px;width:100%"><div class="head"><b>العمولة الشهرية ${esc(mon)}</b><i></i></div><div class="row"><div>الإجمالي</div><div><b>${f(total)}</b></div></div>${rows||'<div class="emptyBox">لا توجد عمولات لهذه الفترة</div>'}<button class="btn ghost" id="cmClose">إغلاق</button></div>`;
+  document.body.appendChild(box); box.querySelector('#cmClose').onclick=()=>box.remove();
+}
+
+
+/* ===== المرحلة 128: تخزين مؤقت لأيام الماضي (يقلل طلبات الخادم المتكررة) ===== */
+function getDayCached(token,code,ds){
+  const key='dc2_'+up(code)+'_'+ds;
+  const closed = ds < (new Date(Date.now()-2*86400000)).toISOString().slice(0,10);
+  if(closed){
+    try{ const hit=localStorage.getItem(key); if(hit!==null){ return Promise.resolve(hit==='none'?null:JSON.parse(hit)) } }catch(e){}
+  }
+  return kvGet(token,rkey(code,ds)).catch(()=>null).then(e=>{
+    if(closed){
+      try{
+        const slim=(e&&e.status)?{status:e.status,visits:e.visits||0,collection:e.collection||0,items:(e.items||[]).map(y=>({icode:y.icode,c:y.c||0,r:y.r||0}))}:null;
+        localStorage.setItem(key,slim?JSON.stringify(slim):'none');
+      }catch(err){ try{ Object.keys(localStorage).filter(k=>k.startsWith('dc2_')).slice(0,400).forEach(k=>localStorage.removeItem(k)) }catch(e2){} }
+    }
+    return e;
+  });
+}
 
 /* ===== المرحلة 53: قراءة الموقع بصمت عند فتح التطبيق ===== */
 function silentLocate(){
