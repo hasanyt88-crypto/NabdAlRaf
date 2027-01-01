@@ -506,6 +506,25 @@ select option{background:#0B2E68;color:#fff}
 .segTabs::-webkit-scrollbar{display:none}
 .segTabs button{flex:0 0 auto;border:1px solid rgba(67,201,255,.25);background:rgba(7,26,61,.5);color:var(--enj-muted);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 .segTabs button.on{background:linear-gradient(135deg,#1B5CA8,#43C9FF);color:#fff;border-color:transparent}
+
+/* ===== ترويسة مضغوطة وواضحة (ملاحظات الجهاز) ===== */
+body:not([data-pg="pgHome"]) #appBanner{display:none!important}
+#app .acctPill{display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px!important;border-radius:16px!important;margin:6px 0 2px!important}
+#app .acctPill .nmBox{display:flex;flex-direction:column;min-width:0}
+#app .acctPill .chips{display:flex;gap:6px;flex:0 0 auto}
+.pgHdr{padding:12px 4px 18px!important}
+.pgHdr .ttl b{font-size:27px!important;line-height:1.2}
+.pgHdr .ttl small{font-size:13.5px!important}
+.pgHdr .lg img{width:44px!important;height:44px!important}
+/* قوائم وخانات: اختيار واضح على كل الأجهزة (أندرويد يعرض الخيارات بخلفية الخانة) */
+select{background:#FFFFFF!important;color:#0b1b3a!important;border:1px solid rgba(67,201,255,.45)!important}
+select option{background:#FFFFFF!important;color:#0b1b3a!important}
+.field select{background:#FFFFFF!important;color:#0b1b3a!important}
+#topStrip{display:flex!important;align-items:center;gap:8px;margin:8px 0 2px}
+#topStrip .acctPill{flex:1 1 auto;min-width:0;display:flex!important;align-items:center;justify-content:space-between}
+#topStrip .acctPill b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app select,#app .card select,#app .row select,#app .filtRow select,#app .field select,#app .pill select,#app .aBox select,body select{background:#FFFFFF!important;color:#0b1b3a!important;border:1px solid rgba(67,201,255,.45)!important}
+#app select option,body select option{background:#FFFFFF!important;color:#0b1b3a!important}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -712,6 +731,7 @@ select option{background:#0B2E68;color:#fff}
         <div class="field"><input id="stDebt" type="number" min="0" placeholder="المديونية المدورة (أول الشهر)"></div>
         <div class="note">المخزون لكل صنف (كرتون): أول / سحب / آخر. الصافي يُحسب من المبيعات المعتمدة.</div>
         <div id="stRows"></div>
+         <div class="card" id="stBarsCard" style="display:none"><div class="head"><b>نسبة البيع من المتاح لكل صنف</b><i></i></div><div class="sumWrap" id="stSumTop" style="margin:4px 0 6px"></div><div id="stBars"></div></div>
         <button class="btn green" onclick="saveStock()">حفظ</button>
         <button class="btn orange" onclick="uploadStock()">رفع المخزون إلى Microsoft</button>
       </div>
@@ -815,7 +835,7 @@ function show(id){
     goPg('pgHome'); }
 }
 function paintNav(){ const bl=document.getElementById('bLogo'); const sl=(document.querySelector('#brand img')||{}).src; if(bl&&sl) bl.src=sl; document.querySelectorAll('#bottomNav .nIco').forEach(el=>{ const m=el.textContent.match(/__NAV__(\w+)__/); if(m) el.dataset.nav=m[1]; const k=el.dataset.nav; el.innerHTML=k?ic(k,20):''; }); }
-function goPg(id){ if(id==='pgSettings') setTimeout(()=>{ try{ renderProgBox() }catch(e){} },0);
+function goPg(id){ document.body.dataset.pg=id; if(id==='pgSettings') setTimeout(()=>{ try{ renderProgBox() }catch(e){} },0);
   const _canInv=isAdmin()||curSess().role==='sup';
   const _invBtn=document.querySelector('#bottomNav button[data-pg="pgInvites"]'); if(_invBtn) _invBtn.style.display=_canInv?'':'none';
   if(id==='pgInvites'&&!_canInv) id='pgHome';
@@ -1412,7 +1432,7 @@ async function loadStock(){
     return `<tr><td class="stName">${esc(it.name)}</td>${cell(k,'f',v.f)}${cell(k,'w',v.w)}${cell(k,'l',v.l)}<td class="stNet">${net}</td></tr>`}).join('');
   $('stRows').innerHTML=items.length?`<div class="tblWrap"><table class="tbl stTbl"><thead><tr><th>الصنف</th><th>أول</th><th>سحب</th><th>آخر</th><th>الصافي</th></tr></thead><tbody>${body}</tbody></table></div>`:'<div class="emptyBox">لا توجد أصناف</div>';
   const tot=items.reduce((a,it)=>a+(sold[up(it.code)]||0),0);
-  $('stSum').innerHTML=`<div class="note">الإجمالي الصافي (كرتون): <b>${tot}</b></div>`;
+  $('stSum').innerHTML=`<div class="note">الإجمالي الصافي (كرتون): <b>${tot}</b></div>`; paintStockBars(items,st.items||{},sold);
 }
 async function saveStock(){
   const rep=$('stRep').value, mon=$('stMonth').value; if(!rep||!mon){say('اختر المندوب والشهر');return}
@@ -2955,6 +2975,53 @@ function paintRepBars(byRep){
     return `<div class="rbRow"><div><div class="nm">${esc(r.name)}</div><div class="sb">${esc(r.sub)}</div></div><div class="pc ${cls}">${r.pct.toFixed(1)}%</div>
       <div class="track"><div class="fill ${cls}" style="width:${r.pct}%"></div></div>
       <div class="sb" style="grid-column:1/-1">المحقق ${fmtMoney(r.v)} من ${fmtMoney(r.t)}</div></div>`; }).join('');
+}
+</script>
+
+<script>
+/* تصحيح تلقائي: أي عنصر داخل الشاشات بخلفية فاتحة يصبح داكناً ونصه فاتح حتى تبقى القراءة واضحة */
+(function(){
+  function lum(c){ const m=c.match(/rgba?\(([^)]+)\)/); if(!m) return null; const p=m[1].split(',').map(x=>parseFloat(x)); if(p.length>3&&p[3]<0.5) return null;
+    return (0.2126*p[0]+0.7152*p[1]+0.0722*p[2])/255 }
+  function fix(root){
+    const scope=root||document.getElementById('app'); if(!scope) return;
+    scope.querySelectorAll('.pg *, .card *, .aBox *, .row *, .dRow *, .aRow *, table *, .tblWrap *').forEach(el=>{
+      if(el.dataset.enjFix) return;
+      const cs=getComputedStyle(el); const L=lum(cs.backgroundColor);
+      if(L!==null && L>0.62 && !['OPTION','SELECT','INPUT','TEXTAREA','BUTTON'].includes(el.tagName) && !el.closest('.sumRow') && !el.closest('.fill') && !el.closest('.track') && !el.classList.contains('fill')){
+        el.style.setProperty('background','rgba(7,26,61,.62)','important');
+        el.style.setProperty('color','#ffffff','important');
+        el.style.setProperty('border-color','rgba(67,201,255,.25)','important');
+        el.dataset.enjFix='1';
+      }
+      if(cs.color && /rgb\(2[0-9][0-9], 2[0-9][0-9], 2[0-9][0-9]\)/.test(cs.color) && L!==null && L<0.5){}
+    });
+  }
+  let t=null;
+  function sched(){ clearTimeout(t); t=setTimeout(()=>fix(),120) }
+  document.addEventListener('DOMContentLoaded',()=>{ const a=document.getElementById('app'); if(a) new MutationObserver(sched).observe(a,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']}); });
+  window.addEventListener('load',()=>{ const a=document.getElementById('app'); if(a) new MutationObserver(sched).observe(a,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']}); sched(); });
+  window.enjFixLight=fix;
+})();
+</script>
+
+<script>
+function paintStockBars(items,vals,sold){
+  const card=document.getElementById('stBarsCard'), list=document.getElementById('stBars'), top=document.getElementById('stSumTop'); if(!card||!list) return;
+  let tF=0,tW=0,tL=0,tS=0;
+  const rows=(items||[]).map(it=>{ const k=up(it.code), v=(vals||{})[k]||{}; const f=+v.f||0, w=+v.w||0, l=+v.l||0, sd=+((sold||{})[k])||0;
+    const avail=f+w; const pct=avail>0?Math.max(0,Math.min(100,sd/avail*100)):0; tF+=f; tW+=w; tL+=l; tS+=sd;
+    return {name:it.name||k, pct, sd, avail, l} }).filter(r=>r.avail>0||r.sd>0).sort((a,b)=>b.pct-a.pct);
+  if(!rows.length){ card.style.display='none'; list.innerHTML=''; if(top) top.innerHTML=''; return }
+  card.style.display='';
+  const overall = (tF+tW)>0 ? Math.round(tS/(tF+tW)*100) : 0;
+  if(top) top.innerHTML=`<div class="ring" style="background:conic-gradient(#16C784 ${overall}%,rgba(67,201,255,.14) 0)"><span>${overall}%</span></div>
+    <div class="sumLines"><div class="sumRow"><i class="dG"></i><span>المتاح (أول + سحب)</span><b>${tF+tW}</b></div>
+    <div class="sumRow"><i class="dC"></i><span>المباع</span><b>${tS}</b></div>
+    <div class="sumRow"><i class="dO"></i><span>المتبقي (آخر)</span><b>${tL}</b></div></div>`;
+  list.innerHTML=rows.map(r=>{ const cls=r.pct>=70?'hi':r.pct>=40?'md':'lo';
+    return `<div class="rbRow"><div><div class="nm">${esc(r.name)}</div><div class="sb">المتاح ${r.avail} · المتبقي ${r.l}</div></div><div class="pc ${cls}">${r.pct.toFixed(1)}%</div>
+      <div class="track"><div class="fill ${cls}" style="width:${r.pct}%"></div></div></div>`; }).join('');
 }
 </script>
 
