@@ -1,0 +1,27 @@
+/* إنجاز ENJAZ - الرموز المركزية للتصميم (Design Tokens)
+   مصدر الألوان: المواصفة المعتمدة. لم تُربط بعد بـ index.html. */
+:root {
+  --c-navy-900: #071A3D;   /* الكحلي الأساسي */
+  --c-navy-800: #0B2E68;   /* الكحلي الثانوي */
+  --c-blue-700: #123F82;   /* الأزرق الداكن */
+  --c-blue-600: #1B5CA8;   /* الأزرق المتوسط */
+  --c-cyan-400: #43C9FF;   /* السماوي المضيء */
+  --c-amber-500: #F59E0B;  /* البرتقالي */
+  --c-white: #FFFFFF;
+  --c-text-2: #A9BEDD;     /* النص الثانوي */
+  --c-success: #16C784;    /* النجاح */
+
+  --c-bg: var(--c-navy-900);
+  --c-surface: rgba(11, 46, 104, 0.55);
+  --c-border: rgba(67, 201, 255, 0.18);
+  --c-text: var(--c-white);
+  --c-accent: var(--c-cyan-400);
+  --c-action: var(--c-amber-500);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-6: 24px;
+  --font-ar: 'Cairo', 'Tajawal', system-ui, sans-serif;
+}
+html, body { font-family: var(--font-ar); background: var(--c-bg); color: var(--c-text); direction: rtl; }
