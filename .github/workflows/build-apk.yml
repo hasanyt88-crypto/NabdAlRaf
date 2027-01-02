@@ -1,33 +1,47 @@
 name: Build APK
+
 on:
   push:
     branches: ["**"]
   workflow_dispatch:
+
+env:
+  APP_VERSION_NAME: "2.0.0"   # غيّرها عند كل إصدار للمستخدم
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+
       - run: npm install
+
       - name: Bundle Excel library offline
         run: cp node_modules/xlsx/dist/xlsx.full.min.js www/xlsx.full.min.js
+
       - name: Copy logo into www
         run: cp -f logo.png www/logo.png || echo "logo.png not found in repo root"
+
       - run: npx cap add android
+
       - name: Extract logo
         run: |
           python3 -c "import re,base64; s=open('www/index.html',encoding='utf-8').read(); m=re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)',s); open('/tmp/icon.png','wb').write(base64.b64decode(m.group(1))) if m else print('no embedded logo')"
           if [ ! -s /tmp/icon.png ] && [ -s logo.png ]; then cp logo.png /tmp/icon.png; echo "Using logo.png from repo"; fi
           ls -la /tmp/icon.png || true
+
       - name: Install ImageMagick
         run: sudo apt-get update -y && sudo apt-get install -y imagemagick
+
       - name: Generate launcher icons
         run: |
           SRC=/tmp/icon.png
@@ -42,12 +56,54 @@ jobs:
             convert /tmp/round.png -resize ${s}x${s} $RES/mipmap-$d/ic_launcher_round.png
           done
           rm -rf $RES/mipmap-anydpi-v26
+
       - run: npx cap sync android
+
+      # رقم الإصدار الداخلي يزيد تلقائياً مع كل تشغيل، ورقم الإصدار الظاهر من المتغير أعلاه
       - name: Set version
-        run: sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "2.0.0"/' android/app/build.gradle
-      - name: Build debug APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          F=android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" $F
+          sed -i "s/versionName \"1.0\"/versionName \"${APP_VERSION_NAME}\"/" $F
+          grep -E "versionCode|versionName" $F
+
+      # توقيع ثابت: نفس المفتاح في كل بناء، فيمكن التحديث فوق النسخة السابقة
+      - name: Add release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          python3 - <<'PY'
+          import re
+          p = 'android/app/build.gradle'
+          s = open(p, encoding='utf-8').read()
+          # 1) ربط نوع البناء release بالتوقيع (داخل buildTypes أولاً)
+          s = re.sub(r'(buildTypes\s*\{\s*release\s*\{)',
+                     r'\1\n            signingConfig signingConfigs.release',
+                     s, count=1)
+          # 2) تعريف التوقيع داخل android { }
+          signing = '''
+              signingConfigs {
+                  release {
+                      storeFile file("release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          '''
+          s = s.replace('android {', 'android {' + signing, 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          print("signing config added")
+          PY
+
+      - name: Build release APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+
       - uses: actions/upload-artifact@v4
         with:
-          name: NabdAlRaf-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: NabdAlRaf-APK-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/app-release.apk
