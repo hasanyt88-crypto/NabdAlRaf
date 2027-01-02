@@ -1,8 +1,10 @@
 {
   "appId": "com.hetary.nabdalraf",
-  "appName": "نبض الرف",
+  "appName": "إنجاز",
   "webDir": "www",
   "plugins": {
-    "CapacitorHttp": { "enabled": true }
+    "CapacitorHttp": {
+      "enabled": true
+    }
   }
 }
