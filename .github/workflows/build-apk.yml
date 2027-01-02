@@ -67,61 +67,11 @@ jobs:
           sed -i "s/versionName \"1.0\"/versionName \"${APP_VERSION_NAME}\"/" $F
           grep -E "versionCode|versionName" $F
 
-      # توقيع ثابت: نفس المفتاح في كل بناء، فيمكن التحديث فوق النسخة السابقة
-      - name: Add release signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          echo "Secret lengths: KEYSTORE_BASE64=${#KEYSTORE_BASE64} KEYSTORE_PASSWORD=${#KEYSTORE_PASSWORD} KEY_ALIAS=${#KEY_ALIAS} KEY_PASSWORD=${#KEY_PASSWORD}"
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ERROR: السر KEYSTORE_BASE64 فارغ أو غير موجود في هذا المستودع. تحقق من الاسم وأنه أُضيف في Settings > Secrets and variables > Actions."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
-          python3 - <<'PY'
-          import re
-          p = 'android/app/build.gradle'
-          s = open(p, encoding='utf-8').read()
-          # 1) ربط نوع البناء release بالتوقيع (داخل buildTypes أولاً)
-          s = re.sub(r'(buildTypes\s*\{\s*release\s*\{)',
-                     r'\1\n            signingConfig signingConfigs.release',
-                     s, count=1)
-          # 2) تعريف التوقيع داخل android { }
-          signing = '''
-              signingConfigs {
-                  release {
-                      storeFile file("release.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
-              }
-          '''
-          s = s.replace('android {', 'android {' + signing, 1)
-          open(p, 'w', encoding='utf-8').write(s)
-          print("signing config added")
-          PY
-
-      - name: Verify keystore
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-        run: |
-          keytool -list -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" | head -5
-          keytool -list -keystore android/app/release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null && echo "Keystore OK"
-
-      - name: Build release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
 
       - uses: actions/upload-artifact@v4
         with:
           name: NabdAlRaf-APK-${{ github.run_number }}
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           
