@@ -506,36 +506,11 @@ select option{background:#0B2E68;color:#fff}
 .segTabs::-webkit-scrollbar{display:none}
 .segTabs button{flex:0 0 auto;border:1px solid rgba(67,201,255,.25);background:rgba(7,26,61,.5);color:var(--enj-muted);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
 .segTabs button.on{background:linear-gradient(135deg,#1B5CA8,#43C9FF);color:#fff;border-color:transparent}
-
-/* ===== ترويسة مضغوطة وواضحة (ملاحظات الجهاز) ===== */
-body:not([data-pg="pgHome"]) #appBanner{display:none!important}
-#app .acctPill{display:flex!important;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px!important;border-radius:16px!important;margin:6px 0 2px!important}
-#app .acctPill .nmBox{display:flex;flex-direction:column;min-width:0}
-#app .acctPill .chips{display:flex;gap:6px;flex:0 0 auto}
-.pgHdr{padding:12px 4px 18px!important}
-.pgHdr .ttl b{font-size:23px!important;line-height:1.25;white-space:nowrap}
-.pgHdr .ttl small{font-size:13.5px!important}
-.pgHdr .lg img{width:44px!important;height:44px!important}
 /* قوائم وخانات: اختيار واضح على كل الأجهزة (أندرويد يعرض الخيارات بخلفية الخانة) */
 select{background:#FFFFFF!important;color:#0b1b3a!important;border:1px solid rgba(67,201,255,.45)!important}
 select option{background:#FFFFFF!important;color:#0b1b3a!important}
-.field select{background:#FFFFFF!important;color:#0b1b3a!important}
-#topStrip{display:flex!important;align-items:center;gap:8px;margin:8px 0 2px}
-#topStrip .acctPill{flex:1 1 auto;min-width:0;display:flex!important;align-items:center;justify-content:space-between}
-#topStrip .acctPill b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#app select,#app .card select,#app .row select,#app .filtRow select,#app .field select,#app .pill select,#app .aBox select,body select{background:#FFFFFF!important;color:#0b1b3a!important;border:1px solid rgba(67,201,255,.45)!important}
-#app select option,body select option{background:#FFFFFF!important;color:#0b1b3a!important}
-
-/* ===== الشريط السفلي كما في المرفق: أربعة تبويبات عائمة ===== */
-.bnav .bBrand,.bnav .bPulseBox{display:none!important}
-.bnav .navHide{display:none!important}
-.bnav .bTabs{display:flex!important;justify-content:space-around;width:100%}
-.bnav .bTabs button{flex:1 1 0;max-width:none;min-width:0}
-/* ===== الترويسة الداخلية: شعار يمين، عنوان يساره ===== */
-.pgHdr{flex-direction:row-reverse}
-.pgHdr .ttl{text-align:right}
-#app .acctPill > img,#topStrip img{display:none!important}
-body:not([data-pg="pgHome"]) #topStrip{margin:4px 0 0!important}
+.field select{background:#FFFFFF!important;color:#0b1b3a!important}#app select,#app .card select,#app .row select,#app .filtRow select,#app .field select,#app .pill select,#app .aBox select,body select{background:#FFFFFF!important;color:#0b1b3a!important;border:1px solid rgba(67,201,255,.45)!important}
+#app select option,body select option{background:#FFFFFF!important;color:#0b1b3a!important}body:not([data-pg="pgHome"]) #topStrip{margin:4px 0 0!important}
 body:not([data-pg="pgHome"]) #topStrip .acctPill{padding:8px 12px!important}
 /* ===== مربعات الوظائف في الرئيسية ===== */
 .qTiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 14px}
@@ -851,7 +826,7 @@ body:not([data-pg="pgHome"]) #topStrip .acctPill{padding:8px 12px!important}
       </div>
     </section>
 
-    <nav id="bottomNav" class="bnav"><div class="bBrand"><svg class="bCart" viewBox="0 0 36 30" width="30" height="26" aria-hidden="true"><path d="M2 5h5l4 15h16l4-11H10" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="25" r="2.2" fill="#1d4ed8"/><circle cx="25" cy="25" r="2.2" fill="#1d4ed8"/><path d="M12 15l5-4 4 3 6-6" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>إنجاز <b>ENJAZ</b></span></div><div class="bTabs"><button data-pg="pgHome" onclick="goPg('pgHome')"><span class="nIco">__NAV__dash__</span><span>الرئيسية</span></button><button data-pg="pgDaily" class="navHide" onclick="goPg('pgDaily')"><span class="nIco">__NAV__daily__</span><span>اليومي</span></button><button data-pg="pgStock" onclick="goPg('pgStock')"><span class="nIco">__NAV__medal__</span><span>الإنجازات</span></button><button data-pg="pgItems" class="navHide" onclick="goPg('pgItems')"><span class="nIco">__NAV__team__</span><span>الفريق</span></button><button data-pg="pgReports" onclick="goPg('pgReports')"><span class="nIco">__NAV__chart__</span><span>التقارير</span></button><button data-pg="pgInvites" class="navHide" onclick="goPg('pgInvites')"><span class="nIco">__NAV__invite__</span><span>الدعوات</span></button><button data-pg="pgSettings" onclick="goPg('pgSettings')"><span class="nIco">__NAV__user__</span><span>حسابي</span></button></div><div class="bPulseBox"><svg class="bPulse bPulseBig" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="M1 12h8l3-7 5 14 3-7h19" fill="none" stroke="#f97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></nav>
+    <nav id="bottomNav" class="bnav"><div class="bBrand"><svg class="bCart" viewBox="0 0 36 30" width="30" height="26" aria-hidden="true"><path d="M2 5h5l4 15h16l4-11H10" fill="none" stroke="#1d4ed8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="25" r="2.2" fill="#1d4ed8"/><circle cx="25" cy="25" r="2.2" fill="#1d4ed8"/><path d="M12 15l5-4 4 3 6-6" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>إنجاز <b>ENJAZ</b></span></div><div class="bTabs"><button data-pg="pgHome" onclick="goPg('pgHome')"><span class="nIco">__NAV__dash__</span><span>الداشبورد</span></button><button data-pg="pgDaily" onclick="goPg('pgDaily')"><span class="nIco">__NAV__daily__</span><span>اليومي</span></button><button data-pg="pgStock" onclick="goPg('pgStock')"><span class="nIco">__NAV__box__</span><span>المخزون</span></button><button data-pg="pgItems" onclick="goPg('pgItems')"><span class="nIco">__NAV__team__</span><span>الفريق</span></button><button data-pg="pgReports" onclick="goPg('pgReports')"><span class="nIco">__NAV__chart__</span><span>التقارير</span></button><button data-pg="pgInvites" onclick="goPg('pgInvites')"><span class="nIco">__NAV__invite__</span><span>الدعوات</span></button><button data-pg="pgSettings" onclick="goPg('pgSettings')"><span class="nIco">__NAV__gear__</span><span>الإعدادات</span></button></div><div class="bPulseBox"><svg class="bPulse bPulseBig" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="M1 12h8l3-7 5 14 3-7h19" fill="none" stroke="#f97316" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div></nav>
   </div>
 
   <!-- حساب الإدارة: يُفتح بخمس نقرات على الشعار -->
@@ -2979,7 +2954,7 @@ function pullProgSafe(){ return wrapBusy('جاري سحب البرنامج...',(
       const pg=document.getElementById(id); if(!pg||pg.querySelector(':scope > .pgHdr')) return;
       const [t,sub]=TITLES[id];
       const h=document.createElement('div'); h.className='pgHdr';
-      h.innerHTML=`<div class="lg">${src?`<img src="${src}" alt="">`:''}<span>إنجاز<i>ENJAZ</i></span></div><div class="ttl"><b>${t}</b><small>${sub}</small></div>`;
+      h.innerHTML=`<div class="ttl"><b>${t}</b><small>${sub}</small></div><div class="lg">${src?`<img src="${src}" alt="">`:''}<span>إنجاز<i>ENJAZ</i></span></div>`;
       pg.insertBefore(h,pg.firstChild);
       const card=Array.from(pg.children).find(c=>c.classList&&c.classList.contains('card')&&c.id!=='progBox');
       const head=card&&card.querySelector(':scope > .head'); if(head) head.style.display='none';
