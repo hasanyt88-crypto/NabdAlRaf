@@ -1,0 +1,10 @@
+{
+  "appId": "com.hetary.nabdalraf",
+  "appName": "إنجاز",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
